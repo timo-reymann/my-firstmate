@@ -192,6 +192,17 @@ fi
 ws=$(hr workspace list | jq -r --arg label "$workspace_label" \
   '.result.workspaces[]? | select(.label == $label) | .workspace_id' | head -n 1)
 
+# After a Herdr server restart, Herdr restores the saved layout with plain shells and no views.
+# A screen without the workers pane label is such a leftover: close it so it is built again.
+if [ -n "$ws" ]; then
+  built=$(hr pane list --workspace "$ws" | jq -r --arg label "$label" \
+    '.result.panes[]? | select(.label == $label) | .pane_id' | head -n 1)
+  if [ -z "$built" ]; then
+    hr workspace close "$ws" >/dev/null 2>&1 || die "could not close the stale workspace $ws"
+    ws=""
+  fi
+fi
+
 if [ -z "$ws" ]; then
   created=$(hr workspace create --cwd "$dir" --label "$workspace_label" --no-focus)
   ws=$(printf '%s' "$created" | jq -r '.result.workspace.workspace_id // empty')
