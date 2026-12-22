@@ -245,6 +245,11 @@ The only exception is an attended `--allow-no-pipeline` on an explicit captain o
 
 Both refusals came after `pr=` was recorded and the merge poll was armed, as a failed live verification or `gh pr merge` does on the GitHub side, so a refusal still leaves the audit trail and the watch in place.
 
+A project that runs merged-results pipelines reports its head pipeline at a temporary merge commit of the source head and the target branch, never at the head itself.
+The guard still accepts that pipeline when the live head provably went into it: the pipeline's ref is `refs/merge-requests/<number>/merge` of this exact merge request, and the merge commit, read through `glab api`, has the live head among its parents.
+It refuses, with its own reason each time, a merged-results pipeline whose merge commit lacks the live head (it tested an older head), one whose ref names another merge request, and one whose merge commit cannot be read.
+The rerun to fix the first case is a new pipeline for the current head; the status condition is unchanged, so a merged-results pipeline that is not green refuses as before.
+
 A recorded `pr_head=` that no longer matches the live head is reported, and the live head is what gets verified.
 The stale value below was written into the task record by hand, because a GitLab task never records one on its own:
 
