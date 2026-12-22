@@ -140,8 +140,14 @@
 # live at merge time rather than taken from recorded metadata: the merge request
 # is open, detailed_merge_status is mergeable, has_conflicts is false,
 # blocking_discussions_resolved is true, and the head pipeline succeeded at the
-# exact current head commit. Every failing condition is reported, not just the
-# first. An attended --allow-no-pipeline, for a repository that deliberately
+# exact current head commit. A project that runs merged-results pipelines
+# reports a head pipeline at a temporary merge commit of the source head and
+# the target branch, so that pipeline also counts as run at the head when its
+# ref is refs/merge-requests/<number>/merge of this exact merge request and the
+# merge commit, read through glab api, has the current head among its parents;
+# gitlab_pipeline_head_refusal owns the check, and a pipeline of an older head,
+# of another merge request, or whose commit cannot be read refuses with its own
+# reason. Every failing condition is reported, not just the first. An attended --allow-no-pipeline, for a repository that deliberately
 # runs no merge request pipeline, waives only the pipeline condition and only
 # when GitLab reports head_pipeline as present and null: a failed, running,
 # canceled, or stale pipeline still refuses, every other condition still
