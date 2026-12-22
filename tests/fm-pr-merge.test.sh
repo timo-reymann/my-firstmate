@@ -430,6 +430,14 @@ case "${1:-} ${2:-}" in
     fi
     exit 0
     ;;
+  "api "*)
+    # A commit read: answers from glab-commit.json, which a case writes to
+    # drive the merged-results parent check, or fails when the case says so.
+    [ ! -e "$case_dir/glab-commit-fails" ] || exit 1
+    [ -f "$case_dir/glab-commit.json" ] || exit 1
+    cat "$case_dir/glab-commit.json"
+    exit 0
+    ;;
   "mr merge")
     if [ -f "$case_dir/glab-server-head" ]; then
       sha=
@@ -464,6 +472,7 @@ write_mr_json() {
   local file=$1 kv key value
   local state=opened detail=mergeable conflicts=false discussions=true
   local head=$MR_HEAD pipeline_sha=$MR_HEAD pipeline_status=success pipeline=present
+  local pipeline_ref=
   local merge_when_pipeline_succeeds=false merge_after=null
   shift
   for kv in "$@"; do
@@ -477,6 +486,7 @@ write_mr_json() {
       head) head=$value ;;
       pipeline_sha) pipeline_sha=$value ;;
       pipeline_status) pipeline_status=$value ;;
+      pipeline_ref) pipeline_ref=$value ;;
       pipeline) pipeline=$value ;;
       merge_when_pipeline_succeeds) merge_when_pipeline_succeeds=$value ;;
       merge_after) merge_after=$value ;;
@@ -484,7 +494,8 @@ write_mr_json() {
     esac
   done
   if [ "$pipeline" = present ]; then
-    pipeline=$(printf '{"sha":"%s","status":"%s"}' "$pipeline_sha" "$pipeline_status")
+    pipeline=$(printf '{"sha":"%s","status":"%s","ref":"%s"}' \
+      "$pipeline_sha" "$pipeline_status" "$pipeline_ref")
   fi
   printf '{"iid":7,"state":"%s","detailed_merge_status":"%s","has_conflicts":%s,' \
     "$state" "$detail" "$conflicts" > "$file"
@@ -2229,6 +2240,123 @@ test_gitlab_reports_every_failing_condition() {
   pass "fm-pr-merge reports every failing GitLab condition, not only the first"
 }
 
+# A project that runs merged-results pipelines reports a head pipeline at the
+# temporary merge commit of the source head and the target branch. It is
+# accepted only when its ref names this merge request and that commit has the
+# live head among its parents; every other shape refuses with its own reason.
+MR_MERGED_RESULTS_REF=refs/merge-requests/7/merge
+MR_MERGE_COMMIT=dddddddddddddddddddddddddddddddddddddddd
+MR_TARGET_TIP=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+
+write_merge_commit_json() {  # <case-dir> <parent> [<parent> ...]
+  local case_dir=$1 parents='' parent
+  shift
+  for parent in "$@"; do
+    parents="$parents${parents:+,}\"$parent\""
+  done
+  printf '{"id":"%s","parent_ids":[%s]}\n' "$MR_MERGE_COMMIT" "$parents" \
+    > "$case_dir/glab-commit.json"
+}
+
+test_gitlab_ordinary_pipeline_at_head_is_accepted() {
+  local case_dir rc merge_line
+  case_dir=$(make_gitlab_case gitlab-pipeline-at-head)
+
+  set +e
+  run_pr_merge "$case_dir" task-x1 "$MR_URL" \
+    > "$case_dir/stdout" 2> "$case_dir/stderr"
+  rc=$?
+  set -e
+
+  expect_code 0 "$rc" "gitlab-pipeline-at-head: a pipeline at the head should merge"
+  merge_line=$(glab_merge_line "$case_dir/glab.log")
+  [ -n "$merge_line" ] || fail "gitlab-pipeline-at-head: no merge was attempted"
+  assert_no_grep ' api ' "$case_dir/glab.log" \
+    "gitlab-pipeline-at-head: a pipeline at the head needs no commit read"
+  pass "fm-pr-merge still accepts a GitLab pipeline that ran at the head"
+}
+
+test_gitlab_merged_results_pipeline_with_head_parent_is_accepted() {
+  local case_dir rc merge_line
+  case_dir=$(make_gitlab_case gitlab-merged-results-accepted \
+    "pipeline_sha=$MR_MERGE_COMMIT" "pipeline_ref=$MR_MERGED_RESULTS_REF")
+  write_merge_commit_json "$case_dir" "$MR_TARGET_TIP" "$MR_HEAD"
+
+  set +e
+  run_pr_merge "$case_dir" task-x1 "$MR_URL" \
+    > "$case_dir/stdout" 2> "$case_dir/stderr"
+  rc=$?
+  set -e
+
+  expect_code 0 "$rc" "gitlab-merged-results-accepted: a merged-results pipeline of the head should merge"
+  assert_grep "GITLAB_HOST=$MR_HOST api projects/${MR_PATH//\//%2F}/repository/commits/$MR_MERGE_COMMIT" \
+    "$case_dir/glab.log" \
+    "gitlab-merged-results-accepted: the pipeline commit was not read from the merge request's project"
+  merge_line=$(glab_merge_line "$case_dir/glab.log")
+  [ -n "$merge_line" ] || fail "gitlab-merged-results-accepted: no merge was attempted"
+  case "$merge_line" in
+    *"--sha $MR_HEAD"*) ;;
+    *) fail "gitlab-merged-results-accepted: the merge was not bound to the live head: '$merge_line'" ;;
+  esac
+  pass "fm-pr-merge accepts a GitLab merged-results pipeline whose merge commit has the head as a parent"
+}
+
+test_gitlab_merged_results_pipeline_refusals() {
+  local case_dir rc name expected spec parents sha ref
+  set -- \
+    "older-head|$MR_MERGE_COMMIT|$MR_MERGED_RESULTS_REF|$MR_TARGET_TIP $MR_STALE_HEAD|a merge commit that does not contain the current head $MR_HEAD, so it tested an older head" \
+    "other-mr|$MR_MERGE_COMMIT|refs/merge-requests/8/merge|$MR_TARGET_TIP $MR_HEAD|merged-results pipeline of another merge request (refs/merge-requests/8/merge)" \
+    "unreadable-commit|$MR_MERGE_COMMIT|$MR_MERGED_RESULTS_REF||that merge commit could not be read to check it contains the current head $MR_HEAD" \
+    "branch-ref|$MR_MERGE_COMMIT|refs/heads/main|$MR_TARGET_TIP $MR_HEAD|the head pipeline ran at \"$MR_MERGE_COMMIT\", not at the current head $MR_HEAD"
+  for spec in "$@"; do
+    name=${spec%%|*}
+    spec=${spec#*|}
+    sha=${spec%%|*}
+    spec=${spec#*|}
+    ref=${spec%%|*}
+    spec=${spec#*|}
+    parents=${spec%%|*}
+    expected=${spec#*|}
+    case_dir=$(make_gitlab_case "gitlab-merged-results-$name" \
+      "pipeline_sha=$sha" "pipeline_ref=$ref")
+    if [ -n "$parents" ]; then
+      # shellcheck disable=SC2086 # the parent list is deliberately word-split
+      write_merge_commit_json "$case_dir" $parents
+    fi
+
+    set +e
+    run_pr_merge "$case_dir" task-x1 "$MR_URL" \
+      > "$case_dir/stdout" 2> "$case_dir/stderr"
+    rc=$?
+    set -e
+
+    expect_code 1 "$rc" "gitlab-merged-results-$name: fm-pr-merge should refuse"
+    assert_grep "error: refusing to merge $MR_URL" "$case_dir/stderr" \
+      "gitlab-merged-results-$name: refusal did not name the merge request"
+    assert_grep "$expected" "$case_dir/stderr" \
+      "gitlab-merged-results-$name: refusal did not give its own reason"
+    [ -z "$(glab_merge_line "$case_dir/glab.log")" ] \
+      || fail "gitlab-merged-results-$name: a merge was attempted despite the refusal"
+  done
+
+  # A merged-results pipeline that is not green refuses on its status, even
+  # when its merge commit does contain the head.
+  case_dir=$(make_gitlab_case gitlab-merged-results-failed \
+    "pipeline_sha=$MR_MERGE_COMMIT" "pipeline_ref=$MR_MERGED_RESULTS_REF" pipeline_status=failed)
+  write_merge_commit_json "$case_dir" "$MR_TARGET_TIP" "$MR_HEAD"
+  set +e
+  run_pr_merge "$case_dir" task-x1 "$MR_URL" \
+    > "$case_dir/stdout" 2> "$case_dir/stderr"
+  rc=$?
+  set -e
+  expect_code 1 "$rc" "gitlab-merged-results-failed: a failed pipeline must refuse"
+  assert_grep 'the head pipeline status is "failed", not success' "$case_dir/stderr" \
+    "gitlab-merged-results-failed: the refusal did not name the status"
+  [ -z "$(glab_merge_line "$case_dir/glab.log")" ] \
+    || fail "gitlab-merged-results-failed: a merge was attempted despite the failed pipeline"
+  pass "fm-pr-merge refuses a merged-results pipeline of an older head, another merge request, an unreadable commit, or a failed run"
+}
+
 test_gitlab_stale_recorded_head_is_reported() {
   local case_dir rc merge_line
   case_dir=$(make_gitlab_case gitlab-stale-head)
@@ -3603,6 +3731,9 @@ test_gitlab_extra_args_forwarded
 test_gitlab_merge_failure_propagates
 test_gitlab_each_condition_refuses_independently
 test_gitlab_reports_every_failing_condition
+test_gitlab_ordinary_pipeline_at_head_is_accepted
+test_gitlab_merged_results_pipeline_with_head_parent_is_accepted
+test_gitlab_merged_results_pipeline_refusals
 test_gitlab_stale_recorded_head_is_reported
 test_gitlab_unreadable_state_refuses
 test_gitlab_invalid_head_refuses
