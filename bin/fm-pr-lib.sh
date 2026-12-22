@@ -1243,6 +1243,40 @@ github_read_required_producers() {  # <head>
   fi
 }
 
+# Reads one commit's parent shas from a GitLab project, for the merge guard to
+# prove a merged-results head pipeline tested the current head: that pipeline
+# runs at a temporary merge commit whose parents are the target branch tip and
+# the source head, so the parents are the only link back to the head. Sets
+# FM_PR_COMMIT_PARENTS to the space-separated parent shas on success. Returns
+# non-zero, with FM_PR_COMMIT_PARENTS empty, when glab or jq is absent, the
+# commit cannot be read, it is not the commit asked for, or its parent list is
+# not an array of full commit shas, so a caller refuses on an unreadable commit
+# instead of reading a missing parent as a match.
+fm_pr_gitlab_read_commit_parents() {  # <host> <path> <sha>
+  local host=$1 path=$2 sha=$3 json parents
+  FM_PR_COMMIT_PARENTS=
+  fm_pr_head_valid "$sha" || return 1
+  command -v glab >/dev/null 2>&1 || return 1
+  command -v jq >/dev/null 2>&1 || return 1
+
+  # The API addresses a project by its path with every slash percent-encoded.
+  if ! json=$(GITLAB_HOST="$host" glab api "projects/${path//\//%2F}/repository/commits/$sha" 2>/dev/null) \
+    || [ -z "$json" ]; then
+    return 1
+  fi
+  if ! parents=$(printf '%s' "$json" | jq -r --arg sha "$sha" '
+      if type == "object" and .id == $sha and (.parent_ids | type) == "array"
+        and all(.parent_ids[]; type == "string" and test("^([0-9a-f]{40}|[0-9a-f]{64})$"))
+      then .parent_ids | join(" ")
+      else error("invalid commit")
+      end' 2>/dev/null); then
+    return 1
+  fi
+  # Consumed by bin/fm-pr-merge.sh gitlab_verify_mergeable.
+  # shellcheck disable=SC2034
+  FM_PR_COMMIT_PARENTS=$parents
+}
+
 # Reads one merge request's state and its own head commit (the MR's sha, never
 # a merge, squash, or merge-train commit, which is what lets bin/fm-teardown.sh
 # prove a squash-merged or merge-train-merged copy landed).
