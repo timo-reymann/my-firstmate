@@ -750,11 +750,50 @@ note_expected_head() {
   fi
 }
 
+# The refusal, if any, for a GitLab head pipeline that did not run at the
+# current head: nothing when it ran at the head itself, or when it is the
+# merged-results pipeline of this exact merge request (its ref is
+# refs/merge-requests/<number>/merge) and the merge commit it ran at has the
+# head among its parents. A merged-results pipeline runs at a temporary merge
+# commit of the source head and the target branch, never at the head, so the
+# parents are the only proof it tested this head. The ref of another merge
+# request, a merge commit without the head (a pipeline of an older head), and
+# an unreadable commit each refuse with their own reason; every other pipeline
+# keeps the plain sha comparison.
+gitlab_pipeline_head_refusal() {  # <pipeline-sha> <pipeline-ref> <live-head>
+  local pipeline_sha=$1 pipeline_ref=$2 live_head=$3 parent
+
+  [ "$pipeline_sha" = "$live_head" ] && return 0
+  case "$pipeline_ref" in
+    "refs/merge-requests/$PR_NUMBER/merge")
+      if ! fm_pr_head_valid "$pipeline_sha" \
+        || ! fm_pr_gitlab_read_commit_parents "$PR_HOST" "$PR_PATH" "$pipeline_sha"; then
+        printf '  - the merged-results head pipeline ran at "%s", and that merge commit could not be read to check it contains the current head %s; try again, or push a new commit so a fresh pipeline runs\n' \
+          "${pipeline_sha:-none}" "$live_head"
+        return 0
+      fi
+      for parent in $FM_PR_COMMIT_PARENTS; do
+        [ "$parent" = "$live_head" ] && return 0
+      done
+      printf '  - the merged-results head pipeline ran at "%s", a merge commit that does not contain the current head %s, so it tested an older head; rerun the pipeline for the current head and merge again\n' \
+        "$pipeline_sha" "$live_head"
+      ;;
+    refs/merge-requests/*/merge)
+      printf '  - the head pipeline is a merged-results pipeline of another merge request (%s), not of this one; run a pipeline for this merge request and merge again\n' \
+        "$pipeline_ref"
+      ;;
+    *)
+      printf '  - the head pipeline ran at "%s", not at the current head %s\n' \
+        "${pipeline_sha:-none}" "$live_head"
+      ;;
+  esac
+}
+
 gitlab_verify_mergeable() {
-  local json fields line pipeline_waived
+  local json fields line pipeline_waived pipeline_refusal
   local total=0 named=0 refusals=''
   local state='' detail='' conflicts='' discussions=''
-  local live_head='' pipeline_sha='' pipeline_status='' pipeline_absent='' async_configured=''
+  local live_head='' pipeline_sha='' pipeline_ref='' pipeline_status='' pipeline_absent='' async_configured=''
 
   # GITLAB_HOST is set to the same host the project URL already carries, so the
   # instance is taken from the parsed URL by both signals and never from the
@@ -776,6 +815,7 @@ gitlab_verify_mergeable() {
         "discussions=" + (.blocking_discussions_resolved | tostring),
         "head=" + ((.sha // "") | tostring),
         "pipeline_sha=" + ((.head_pipeline.sha // "") | tostring),
+        "pipeline_ref=" + ((.head_pipeline.ref // "") | tostring),
         "pipeline_status=" + ((.head_pipeline.status // "") | tostring),
         "pipeline_absent=" + (if has("head_pipeline") and .head_pipeline == null then "true" else "false" end),
         "async_configured=" + (if .merge_when_pipeline_succeeds == true or (.merge_after != null) then "true" else "false" end)
@@ -794,6 +834,7 @@ gitlab_verify_mergeable() {
       discussions=*) discussions=${line#discussions=} ;;
       head=*) live_head=${line#head=} ;;
       pipeline_sha=*) pipeline_sha=${line#pipeline_sha=} ;;
+      pipeline_ref=*) pipeline_ref=${line#pipeline_ref=} ;;
       pipeline_status=*) pipeline_status=${line#pipeline_status=} ;;
       pipeline_absent=*) pipeline_absent=${line#pipeline_absent=} ;;
       async_configured=*) async_configured=${line#async_configured=} ;;
@@ -806,7 +847,7 @@ FIELDS
   # Every field named exactly once and no unnamed line: a value carrying a
   # newline would split into a line no name matches, so it is refused here
   # rather than silently truncated into a value a check could accept.
-  if [ "$named" -ne 9 ] || [ "$total" -ne 9 ]; then
+  if [ "$named" -ne 10 ] || [ "$total" -ne 10 ]; then
     echo "error: could not read the GitLab merge request state before merging" >&2
     return 1
   fi
@@ -843,9 +884,11 @@ FIELDS
     [ "$pipeline_status" = success ] \
       || refusals="$refusals  - the head pipeline status is \"${pipeline_status:-none}\", not success
 "
-    [ "$pipeline_sha" = "$live_head" ] \
-      || refusals="$refusals  - the head pipeline ran at \"${pipeline_sha:-none}\", not at the current head $live_head
+    pipeline_refusal=$(gitlab_pipeline_head_refusal "$pipeline_sha" "$pipeline_ref" "$live_head")
+    if [ -n "$pipeline_refusal" ]; then
+      refusals="$refusals$pipeline_refusal
 "
+    fi
   fi
 
   note_expected_head "$live_head"
