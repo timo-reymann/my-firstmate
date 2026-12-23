@@ -169,6 +169,18 @@ test_backlog_apply_archives_done_rows_through_tasks_axi() {
   pass "backlog --apply archives Done rows through tasks-axi and keeps open ones"
 }
 
+test_backlog_apply_lists_open_rows_from_one_pre_prune_snapshot() {
+  local out b="$ROOT/bin/fm-tasks-axi.sh"
+  make_home backlog-one-snapshot
+  unset FAKE_SNAPSHOT
+  backlog_fixture
+  FM_HOME="$HOME_DIR" "$b" add after-a1 "waits on old" --blocked-by old-a1 >/dev/null || fail "could not add after-a1"
+  out=$(run_clean backlog --apply --keep 0) || fail "backlog apply failed: $out"
+  assert_contains "$out" $'backlog\topen\tafter-a1\tqueued\twaits on old' \
+    "archiving a finished blocker does not leave its follow-up marked blocked"
+  pass "backlog --apply lists open rows from the snapshot taken before the prune"
+}
+
 test_backlog_apply_honours_configured_retention() {
   local out
   make_home backlog-keep
@@ -320,6 +332,7 @@ fm_test_run \
   test_crew_apply_runs_teardown_and_reports_refusals \
   test_backlog_plan_lists_done_and_open_without_changing_it \
   test_backlog_apply_archives_done_rows_through_tasks_axi \
+  test_backlog_apply_lists_open_rows_from_one_pre_prune_snapshot \
   test_backlog_apply_honours_configured_retention \
   test_tmp_plan_and_apply_touch_only_owned_leftovers \
   test_decide_applies_answers_through_owners \

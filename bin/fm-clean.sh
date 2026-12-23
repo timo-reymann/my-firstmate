@@ -71,7 +71,8 @@ exists for the markdown backend. --apply runs `bin/fm-tasks-axi.sh prune
 --state done`, which archives (never deletes) every Done row beyond the
 configured recent-Done retention; --keep <n> passes an explicit count instead.
 Open rows are only listed: the skill walks them with the captain and applies
-each answer through `decide`.
+each answer through `decide`. They come from the snapshot taken before the
+prune, so a finished blocker that the prune archives still counts as finished.
 
 tmp: removes only Firstmate-owned leftovers of tasks this home no longer
 records, each a real directory or file owned by the current user and older
@@ -320,7 +321,6 @@ cmd_backlog() {
 $ids
 EOF
     emit backlog kept - - "$kept"
-    load_snapshot
   fi
   emit_open_rows
 }
