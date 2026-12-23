@@ -154,6 +154,31 @@ test_backlog_plan_lists_done_and_open_without_changing_it() {
   pass "backlog dry run lists Done and open rows and changes nothing"
 }
 
+test_backlog_open_rows_carry_project_and_reason() {
+  local out
+  make_home backlog-why
+  unset FAKE_SNAPSHOT
+  cat > "$HOME_DIR/data/backlog.md" <<'MD'
+## In flight
+
+## Queued
+- [ ] held-h1 - title held (repo: alpha) (hold: needs a call) (hold-kind: captain)
+  Captain hold set: 2026-01-02
+  long body text
+- [ ] body-b1 - title body (repo: beta)
+  waits for the vendor
+- [ ] bare-c1 - title bare
+
+## Done
+MD
+  out=$(run_clean backlog) || fail "backlog plan failed: $out"
+  assert_contains "$out" $'backlog\topen\theld-h1\tqueued,repo=alpha,held=captain\ttitle held' "an open row names its project"
+  assert_contains "$out" $'backlog\twhy\theld-h1\t-\tneeds a call' "the hold reason explains why the row is open"
+  assert_contains "$out" $'backlog\twhy\tbody-b1\t-\twaits for the vendor' "without a hold the body explains it"
+  assert_not_contains "$out" $'backlog\twhy\tbare-c1' "a row with nothing recorded gets no why record"
+  pass "backlog open rows carry their project and the recorded reason they are open"
+}
+
 test_backlog_apply_archives_done_rows_through_tasks_axi() {
   local out
   make_home backlog-apply
@@ -331,6 +356,7 @@ fm_test_run \
   test_crew_plan_tears_down_only_finished_unblocked_work \
   test_crew_apply_runs_teardown_and_reports_refusals \
   test_backlog_plan_lists_done_and_open_without_changing_it \
+  test_backlog_open_rows_carry_project_and_reason \
   test_backlog_apply_archives_done_rows_through_tasks_axi \
   test_backlog_apply_lists_open_rows_from_one_pre_prune_snapshot \
   test_backlog_apply_honours_configured_retention \

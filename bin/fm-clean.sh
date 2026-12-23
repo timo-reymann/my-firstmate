@@ -46,6 +46,7 @@ that file, which `overview` reads back. Verdicts per step:
            prune - - keep=<n|configured>      (plan)
            archived <id> | kept - - <count>   (--apply)
            open <id> <state[,flags]> <title>  (both modes)
+           why <id> - <reason>                (after its open row, if recorded)
            unavailable - - <reason>           (no readable backlog view)
   tmp      remove | keep  <path> kib=<n>,age_days=<n> <reason>   (plan)
            removed | failed <path> ... <reason>                  (--apply)
@@ -66,8 +67,9 @@ with --force; a refusal is reported as `refused` with teardown's own reason and
 the task is left alone. Teardown stays the owner of the landed-work proof.
 
 backlog: lists the Done rows and every open row (queued and in flight, with
-held, until, blocked-by and live flags) from the snapshot's backlog view, which
-exists for the markdown backend. --apply runs `bin/fm-tasks-axi.sh prune
+repo, held, until, blocked-by and live flags) from the snapshot's backlog view,
+which exists for the markdown backend. A why record carries the first 240
+characters of the row's hold reason, else blocked reason, else body. --apply runs `bin/fm-tasks-axi.sh prune
 --state done`, which archives (never deletes) every Done row beyond the
 configured recent-Done retention; --keep <n> passes an explicit count instead.
 Open rows are only listed: the skill walks them with the captain and applies
@@ -277,22 +279,28 @@ backlog_rows() {  # <jq-filter-name: done|open>
       else select(.state == "queued" or .state == "in_flight")
         | [ .id,
             ([ .state,
+               (if .repo then "repo=" + .repo else empty end),
                (if .hold_kind then "held=" + .hold_kind else empty end),
                (if .hold_until then "until=" + .hold_until else empty end),
                (if ((.unresolved_blocker_ids // []) | length) > 0
                 then "blocked-by=" + ((.unresolved_blocker_ids) | join("+")) else empty end)
              ] | join(",")),
-            (.title // "-") ]
+            (.title // "-"),
+            (.hold_reason // .blocked_reason
+             // ([ (.body_lines // [])[] | select(startswith("Captain hold set:") | not) ]
+                 | if length > 0 then join(" ") else "-" end)
+             | .[0:240]) ]
       end
     | @tsv'
 }
 
 emit_open_rows() {
-  local id info title
-  while IFS=$'\t' read -r id info title; do
+  local id info title why
+  while IFS=$'\t' read -r id info title why; do
     [ -n "$id" ] || continue
     [ ! -e "$STATE/$id.meta" ] || info="$info,live"
     emit backlog open "$id" "$info" "$title"
+    [ "$why" = - ] || emit backlog why "$id" - "$why"
   done < <(backlog_rows open)
 }
 

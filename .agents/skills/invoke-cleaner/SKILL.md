@@ -5,7 +5,7 @@ description: >-
 user-invocable: true
 metadata:
   internal: true
-  version: 1.0.1
+  version: 1.1.0
 ---
 
 # invoke-cleaner
