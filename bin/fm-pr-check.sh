@@ -124,7 +124,7 @@ pr_check_scan() {
     id=${id%.meta}
     fm_pr_task_id_valid "$id" || continue
     kind=$(sed -n 's/^kind=//p' "$meta" | tail -1)
-    case "$kind" in secondmate|scout) continue ;; esac
+    case "$kind" in secondmate|scout|review) continue ;; esac
     url=$(pr_check_reported_url "$STATE/$id.status") || continue
     recorded=$(grep '^pr=' "$meta" | tail -1 | cut -d= -f2- || true)
     pr_check_pr_retired "$id" "$recorded" && continue

@@ -246,7 +246,7 @@ collect_tasks() { # [<task>]
     [ -z "$only" ] || [ "$id" = "$only" ] || continue
     [ "$(meta_value "$meta" backend)" = herdr ] || continue
     kind=$(meta_value "$meta" kind)
-    case "${kind:-ship}" in ship|scout) ;; *) continue ;; esac
+    case "${kind:-ship}" in ship|scout|review) ;; *) continue ;; esac
     project=$(meta_value "$meta" project)
     session=$(meta_value "$meta" herdr_session)
     workspace=$(meta_value "$meta" herdr_workspace_id)

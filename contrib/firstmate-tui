@@ -152,6 +152,7 @@ STATE_HINTS = {
 KINDS: Dict[str, Tuple[str, str, str]] = {
     "ship": ("▲", "ship", "ship"),
     "scout": ("◇", "scout", "scout"),
+    "review": ("✓", "review", "review"),
     "secondmate": ("◆", "mate", "mate"),
 }
 OTHER_KIND = ("·", "task", "fg")
@@ -173,6 +174,7 @@ PALETTE: Dict[str, Tuple[str, str, str, str]] = {
     "pr": ("bold #f778ba", "bold #a8126a", "bold color(13)", "bold color(5)"),
     "ship": ("#39c5cf", "#0a6871", "color(6)", "color(6)"),
     "scout": ("#7aa7ff", "#1f5fbf", "color(12)", "bold color(4)"),
+    "review": ("#f2cc60", "#7d5700", "color(11)", "bold color(3)"),
     "mate": ("bold #ffffff", "bold #111111", "bold color(15)", "bold color(7)"),
     "selected": (
         "bold #ffffff on #1f4fa8",

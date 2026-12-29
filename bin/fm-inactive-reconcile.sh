@@ -394,6 +394,7 @@ state_line_note() { # <state-line>
 terminal_outcome_pr() { # <state-line> <kind>
   local line=$1 kind=${2:-} value
   [ "$kind" != scout ] || return 0
+  [ "$kind" != review ] || return 0
   if [ "$(state_line_source "$line")" = run-step ]; then
     clean_field "$(state_line_pr "$line")"
     return 0
@@ -442,6 +443,7 @@ pr_for_task() { # <meta> <terminal-line> <status-file>
   local meta=$1 terminal=$2 status=$3 value ready=
   local github_shape='^https?://[^[:space:])"]+/pull/[0-9]+$'
   [ "$(meta_field "$meta" kind)" != scout ] || return 0
+  [ "$(meta_field "$meta" kind)" != review ] || return 0
   value=$(meta_field "$meta" pr)
   if [ ! -e "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}/pr-register-scan" ]; then
     if [ -z "$value" ] && [ -n "$terminal" ]; then
