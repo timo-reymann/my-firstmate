@@ -70,6 +70,8 @@ This fork adds the following.
 - The `board-design` skill: one stylesheet and usage rule for every firstmate board, with light and dark mode, Source Sans 3, and status glyphs that match the chat task list.
   It lives in `.agents/skills/board-design/`; scout briefs point to it, and the Bearings board uses it.
 - Three optional launchers in `contrib/`: `firstmate` (resume or start the session, in the firstmate screen when Herdr is usable), `firstmate-herdr` (the firstmate screen in Herdr), and `firstmate-tui` (its views); see [contrib/README.md](contrib/README.md).
+- The `review` agent kind, closing the delivery loop: scout investigates, ship delivers, and a spawned review task verifies the shipped branch - its diff, its checks, and the pull request's open comments from human reviewers and automation alike (gh-axi on GitHub, glab on GitLab.com) - and reports `Verdict: verified` or `Verdict: changes-requested`.
+  `bin/fm-review-round.sh` turns a changes-requested verdict into another fix round steered back to the ship task, bounded by `config/review-max-rounds` (default 3), after which the loop escalates to the captain instead of steering again.
 - The firstmate screen: `firstmate-herdr` builds one Herdr tab with the activity across the top (the last 8 fleet ledger events), the first mate bottom left, and the workers bottom right (needs-you first, over a live view of the selected worker's screen that you can type into).
   Both views are `contrib/firstmate-tui`, in Python and Textual, run through `uv`, which the screen needs.
   The fork ships no bash fleet view.
@@ -108,7 +110,7 @@ Launching a supported harness inside it for your primary session instantiates yo
 - **One liaison** - you talk only to the first mate; it dispatches, supervises, escalates only real decisions, and reports plain outcomes.
 - **A visible crew** - every crewmate works in its own tmux window or Herdr tab, or in an experimental Orca terminal you can watch or interact with; the first mate reconciles.
 - **Disposable worktrees** - each task runs in a clean [treehouse](https://github.com/kunchenguid/treehouse) git worktree, or an Orca-managed worktree when `backend=orca`, so parallel work on one repo never collides.
-- **Two task shapes** - ship tasks deliver authorized changes; scout tasks leave standalone investigation reports when the intake contract warrants separate research.
+- **Three task shapes** - ship tasks deliver authorized changes; scout tasks leave standalone investigation reports when the intake contract warrants separate research; review tasks verify a ship task's shipped branch - including the pull request's open comments from humans and automation - and drive bounded fix rounds.
 - **Explicit project modes** - each project ships via `no-mistakes`, `direct-PR`, or `local-only`, with an optional `+yolo` merge-autonomy flag, an optional `branch=<prefix>` override for the default `fm/` ship-branch prefix, and an optional `forge=gerrit` binding under which the worker publishes a Gerrit change instead of opening a pull request, plus an optional `pr=manual` token under which the worker writes the PR title and body instead of the pipeline.
 - **Self-repo boundary** - a home runs as firstmate user/operator by default, so a firstmate bug is diagnosed and patched locally but never pushed, PRed, issued, commented, or forked upstream on its own; publishing to firstmate's own repository needs the `config/firstmate-role` maintainer opt-in or a per-task captain consent ([schema](docs/configuration.md#firstmate-role-configfirstmate-role)).
 - **Optional secondmates** - opt in to persistent second mates that run from isolated firstmate homes with their own `FM_HOME`, state, projects, and session lock, either locally or as a whole home on an SSH-reachable host, with guarded updates and recovery that never turns an unavailable remote route into a local replacement.
@@ -199,6 +201,8 @@ Setup guides for Herdr (this fork's default), tmux, and Orca are linked in [Docu
   treehouse worktree, Orca worktree, or isolated secondmate home
      │
      ├─ ship: project mode ► PR/local merge ► teardown
+     │
+     ├─ review: verdict over the shipped branch ► bounded fix rounds ► teardown
      │
      └─ scout: report at data/<id>/report.md ► decision inventory ► relay findings ► teardown
 ```
