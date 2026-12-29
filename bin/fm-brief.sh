@@ -31,7 +31,10 @@
 #   next fix round, up to the home's review-round limit. The verdict also covers
 #   the shipped pull request's open review comments from human reviewers and
 #   automation (bot accounts, CI) alike - read with gh-axi on GitHub and glab on
-#   GitLab.com - and an unaddressed comment is a finding.
+#   GitLab.com - and an unaddressed comment is a finding. A still-pending
+#   automation review (CodeRabbit and similar lag the push) is waited out in
+#   bounded re-checks, never raced, and a bot that never posts is recorded
+#   under the report's Pending automation section.
 #   --secondmate writes a persistent secondmate charter. The project list
 #   is cloned into the secondmate home, while the natural-language scope
 #   tells the main firstmate when to route work there; routine churn stays in its own home;
@@ -822,6 +825,7 @@ $WAIT_BLOCK$INBOX_SECTION
 Review the change firstmate named under Captain's intent: the diff from the worktree's HEAD to its merge-base with the repository default branch, plus the branch's behavior as the change's description claims it.
 Run the project's own checks where they exist - tests, builds, linters - and read the diff as a reviewer, not as an author: correctness against the stated intent, regressions the change could cause, and anything the change's description leaves untrue.
 Then clear the change's open feedback: list the review comments on the shipped work's pull request - with \`gh-axi\` on GitHub (\`gh api repos/<owner>/<repo>/pulls/<n>/comments\` and \`.../issues/<n>/comments\`) or \`glab\` on GitLab.com (\`glab api projects/:id/merge_requests/<n>/notes\`) - from every source, human reviewers and automation (bot accounts, CI) alike, and check each one against the branch's current state. A comment the branch already answers is addressed; record it as resolved in the report. A comment the branch does not yet answer is a finding exactly like one of your own, citing the comment.
+Automation reviews lag the push this worktree was reset to: bot reviewers (CodeRabbit and similar) and CI comment bots post their findings minutes after the push. Before writing the verdict, check whether an automation review is still pending - a bot review opened without its comments yet, or the bot's usual summary line absent after this push - and if one is, wait for it in bounded re-checks (every 2 minutes, up to 15) instead of racing it; if it still has not posted when the wait ends, record that under a \`Pending automation\` section of the report rather than treating its silence as approval.
 Write your verdict to \`$DATA/$ID/report.md\`. The report's FIRST line is exactly one of:
    \`Verdict: verified\` - the change does what it claims, the checks pass, every open human and automation comment is addressed, and you found no blocking issue; or
    \`Verdict: changes-requested\` - followed by the findings, each as \`{severity}: {file}:{line}: {what is wrong and why it matters}\`, ordered most severe first; mark each finding that comes from an open comment with its comment URL so the fix round answers it directly.
