@@ -3,6 +3,7 @@
 # secondmate in its isolated firstmate home.
 # Usage: fm-spawn.sh <task-id> <project-dir> --mode <no-mistakes|direct-PR|local-only> --yolo <on|off> [--branch-prefix <prefix>] [--base-branch <branch>] [--harness <name>|harness|launch-command] [--model <name>] [--effort <level>] [--dispatch-override <reason>] [--hermes-profile <name>] [--account <entry>] [--backend <name>] [--herdr-resume-lock-wait]
 #        fm-spawn.sh <task-id> <project-dir> --scout [--base-branch <branch>] [--harness <name>|harness|launch-command] [--model <name>] [--effort <level>] [--dispatch-override <reason>] [--hermes-profile <name>] [--account <entry>] [--backend <name>] [--herdr-resume-lock-wait]
+#        fm-spawn.sh <task-id> <project-dir> --review --base-branch <ship-branch> [--harness <name>|harness|launch-command] [--model <name>] [--effort <level>] [--dispatch-override <reason>] [--hermes-profile <name>] [--account <entry>] [--backend <name>] [--herdr-resume-lock-wait]
 #        fm-spawn.sh <task-id> [<firstmate-home>] [--harness <name>|harness|launch-command] [--model <name>] [--effort <level>] [--backend <name>] --secondmate
 #   --mode and --yolo are this task's delivery contract, REQUIRED for every ship
 #   spawn and refused on --scout and --secondmate spawns. Firstmate resolves both
@@ -283,7 +284,13 @@
 #   config reread generations because the new agent reads the converged files.
 #   --scout records kind=scout in the task's meta (report deliverable, scratch worktree;
 #   see AGENTS.md task lifecycle); --secondmate records kind=secondmate and launches in a
-#   provisioned firstmate home; the default is kind=ship.
+#   provisioned firstmate home; the default is kind=ship. --review records kind=review:
+#   a review/verify worker over a shipped branch named by the REQUIRED --base-branch.
+#   A review is a scout-shaped report deliverable (no branch, no push, no PR, no mode)
+#   whose verdict - `Verdict: verified` or `Verdict: changes-requested`, written to
+#   data/<task-id>/report.md - either signs the ship task's work off or steers its
+#   findings back to the ship task for another fix round, up to config/review-max-rounds
+#   (bin/fm-review-round.sh owns the loop and the escalation when the rounds run out).
 #   Before a secondmate launch, the home is fast-forwarded to the primary's
 #   default-branch commit when safe: directly for a local home, or through the
 #   configured host for a remote home. Skipped syncs warn and launch unchanged.
@@ -631,7 +638,7 @@
 # keeps no data/backlog.md. A configured non-markdown adapter remains
 # active without a markdown file; any active automatic backend without
 # compatible tasks-axi refuses before creating lifecycle state.
-# On success prints: spawned <id> harness=<name> kind=<ship|scout|secondmate> [mode=<mode> yolo=<on|off>] window=<backend-target> worktree=<path>
+# On success prints: spawned <id> harness=<name> kind=<ship|scout|review|secondmate> [mode=<mode> yolo=<on|off>] window=<backend-target> worktree=<path>
 # A ship task records the explicit mode/yolo it was passed; a secondmate spawn records
 # mode=secondmate, yolo=off, home=, and projects=; a scout records neither, and both the
 # success line and state/<id>.meta omit them.
@@ -912,6 +919,8 @@ YOLO_SET=0
 BRANCH_PREFIX_SET=0
 BASE_BRANCH=
 BASE_BRANCH_SET=0
+REVIEW_OF=
+REVIEW_OF_SET=0
 UPSTREAM_CONSENT=
 UPSTREAM_CONSENT_SET=0
 TRACEPARENT_SET=0
@@ -969,6 +978,10 @@ for a in "$@"; do
       BASE_BRANCH=$a
       BASE_BRANCH_SET=1
       ;;
+    review-of)
+      REVIEW_OF=$a
+      REVIEW_OF_SET=1
+      ;;
     upstream-consent)
       UPSTREAM_CONSENT=$a
       UPSTREAM_CONSENT_SET=1
@@ -992,6 +1005,10 @@ for a in "$@"; do
   case "$a" in
   --scout)
     KIND=scout
+    KIND_SET=1
+    ;;
+  --review)
+    KIND=review
     KIND_SET=1
     ;;
   --secondmate)
@@ -1043,6 +1060,11 @@ for a in "$@"; do
   --base-branch=*)
     BASE_BRANCH=${a#--base-branch=}
     BASE_BRANCH_SET=1
+    ;;
+  --review-of) want_value="review-of" ;;
+  --review-of=*)
+    REVIEW_OF=${a#--review-of=}
+    REVIEW_OF_SET=1
     ;;
   --upstream-consent) want_value="upstream-consent" ;;
   --upstream-consent=*)
@@ -1147,7 +1169,7 @@ if [ "$RELAUNCH" -eq 1 ]; then
     exit 1
   }
   [ "$KIND_SET" -eq 0 ] || {
-    echo "error: --relaunch reuses the task's recorded kind; --scout/--secondmate cannot override it" >&2
+    echo "error: --relaunch reuses the task's recorded kind; --scout/--review/--secondmate cannot override it" >&2
     exit 1
   }
   [ "$MODE_SET" -eq 0 ] || {
@@ -1998,6 +2020,7 @@ if [ "${#POS[@]}" -gt 0 ] && [ "${POS[0]}" != "$idpart" ] && case "$idpart" in *
     fi
     pair_args=("${pair%%=*}" "${pair#*=}" "${shared_args[@]+"${shared_args[@]}"}")
     [ "$KIND" != scout ] || pair_args+=(--scout)
+    [ "$KIND" != review ] || pair_args+=(--review)
     pair_rc=0
     FM_SPAWN_NO_GUARD=1 "$FM_ROOT/bin/fm-spawn.sh" "${pair_args[@]}" || pair_rc=$?
     if [ "$pair_rc" -eq "$FM_PROJECT_CAPACITY_DEFER_EXIT" ]; then
@@ -2029,6 +2052,41 @@ if [ -e "$STATE" ] || [ -L "$STATE" ]; then
   }
 elif [ "$RELAUNCH" -eq 1 ]; then
   echo "error: spawn refused: state directory does not exist at $STATE" >&2
+  exit 1
+fi
+# A review worker's loop linkage: --review-of names the ship task this review
+# verifies, so bin/fm-review-round.sh can steer that task's next fix round from
+# the verdict. The named task must exist in this home as a ship task: steering
+# a scout or another review would grow the loop sideways instead of closing it.
+# The same early gate owns --review's base: the shipped branch named by the
+# required --base-branch is the review's subject, so the refusal fires here,
+# before any backend is selected or any endpoint exists.
+if [ "$REVIEW_OF_SET" -eq 1 ]; then
+  [ "$KIND" = review ] || {
+    echo "error: --review-of applies only to a --review spawn" >&2
+    exit 1
+  }
+  [ "$RELAUNCH" -eq 0 ] || {
+    echo "error: --relaunch reuses the task's recorded review subject; --review-of cannot override it" >&2
+    exit 1
+  }
+  [ -n "$REVIEW_OF" ] || {
+    echo "error: --review-of requires a task id" >&2
+    exit 1
+  }
+  SHIP_META="$STATE/$REVIEW_OF.meta"
+  [ -f "$SHIP_META" ] || {
+    echo "error: --review-of $REVIEW_OF names no task record in this home ($SHIP_META); spawn the ship task first" >&2
+    exit 1
+  }
+  RECORDED_KIND=$(fm_meta_get "$SHIP_META" kind)
+  [ "$RECORDED_KIND" = ship ] || {
+    echo "error: --review-of $REVIEW_OF records kind '${RECORDED_KIND:-none}', not a ship task; a review steers a ship task's fix rounds" >&2
+    exit 1
+  }
+fi
+if [ "$KIND" = review ] && [ "$RELAUNCH" -eq 0 ] && [ "$BASE_BRANCH_SET" -eq 0 ]; then
+  echo "error: a review spawn requires --base-branch <ship-branch>: the shipped branch is the review's subject, and its brief records it" >&2
   exit 1
 fi
 # Role partition: spawning NEW work is MAIN-owned while attended. A relaunch of
@@ -3839,7 +3897,7 @@ fi
   echo "error: task $ID has no brief at inaccessible data path $BRIEF" >&2
   exit 1
 }
-if [ "$KIND" = ship ] || [ "$KIND" = scout ]; then
+if [ "$KIND" = ship ] || [ "$KIND" = scout ] || [ "$KIND" = review ]; then
   HERDR_LIFECYCLE_BRIEF_GUARD=$(fm_config_source_present "$CONFIG/herdr-lifecycle-spawn-guard") || exit 1
   if [ "$HERDR_LIFECYCLE_BRIEF_GUARD" = 1 ]; then
     HERDR_LIFECYCLE_COMMAND=$(perl -ne '
@@ -6235,7 +6293,7 @@ if [ "$KIND" = secondmate ]; then
   MODE=secondmate
   YOLO=off
   : "${SECONDMATE_PROJECTS:=}"
-elif [ "$KIND" = scout ]; then
+elif [ "$KIND" = scout ] || [ "$KIND" = review ]; then
   MODE=
   YOLO=
 fi
@@ -6288,7 +6346,7 @@ SPAWN_META_PATH=$SPAWN_META_TMP
 preserve_relaunch_meta() {
   awk -F= '
     BEGIN {
-      split("window endpoint_task_id worktree project harness hermes_profile hermes_home kind mode yolo branch tasktmp base_branch upstream_consent forge backup_remote backup_prefix model effort opencode_version account busy_gen spawn_gen approval_mode traceparent backend herdr_session herdr_workspace_id herdr_tab_id herdr_pane_id orca_worktree_id terminal home projects control_relaunch_tx polytoken_session polytoken_port polytoken_credential", keys, " ")
+      split("window endpoint_task_id worktree project harness hermes_profile hermes_home kind mode yolo branch tasktmp base_branch review_of upstream_consent forge backup_remote backup_prefix model effort opencode_version account busy_gen spawn_gen approval_mode traceparent backend herdr_session herdr_workspace_id herdr_tab_id herdr_pane_id orca_worktree_id terminal home projects control_relaunch_tx polytoken_session polytoken_port polytoken_credential", keys, " ")
       for (i in keys) owned[keys[i]] = 1
     }
     !($1 in owned)
@@ -6312,6 +6370,7 @@ preserve_relaunch_meta() {
   [ -z "${BRANCH:-}" ] || echo "branch=$BRANCH"
   echo "tasktmp=$TASK_TMP"
   [ -z "$BASE_BRANCH" ] || echo "base_branch=$BASE_BRANCH"
+  [ -z "$REVIEW_OF" ] || echo "review_of=$REVIEW_OF"
   [ -z "$UPSTREAM_CONSENT" ] || echo "upstream_consent=$UPSTREAM_CONSENT"
   # Read by bin/fm-dod-lib.sh's ready-report gate; absent on every other forge.
   [ "$EXTERNAL_REVIEW" = 0 ] || echo "forge=external"
@@ -6782,7 +6841,7 @@ fi
 # ones assigned an isolated worktree; a secondmate runs its own home instead.
 # The id reached a validated bare-slug charset above, so it carries no shell
 # syntax of its own.
-if [ "$KIND" = ship ] || [ "$KIND" = scout ]; then
+if [ "$KIND" = ship ] || [ "$KIND" = scout ] || [ "$KIND" = review ]; then
   spawn_send_text_line "$T" "export FM_TASK_ID=$ID"
 fi
 # Send through the exact pane channel that already ships GOTMPDIR, so every pane

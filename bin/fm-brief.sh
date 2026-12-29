@@ -16,11 +16,22 @@
 # PR instead of shipping a new one).
 # Usage: fm-brief.sh <task-id> <repo-name> --mode <no-mistakes|direct-PR|local-only> [--branch-prefix <prefix>] [--base-branch <branch>] [--forge <none|gerrit|forgejo|external> [--shape squash]] [--pr <auto|manual>] [--herdr-lab]
 #        fm-brief.sh <task-id> <repo-name> --scout [--base-branch <branch>] [--herdr-lab]
+#        fm-brief.sh <task-id> <repo-name> --review --base-branch <ship-branch> [--herdr-lab]
 #        fm-brief.sh <task-id> --secondmate {<project>...|--no-projects}
 #   --scout writes the scout contract instead: the deliverable is a report at
 #   data/<task-id>/report.md (no branch, no push, no PR) and the worktree is scratch.
 #   It offers the Lavish review loop only when `fm-bootstrap.sh lavish-compatible`
 #   confirms the legacy board-compatibility floor; otherwise it asks for a text report.
+#   --review writes the review contract instead: the deliverable is a review verdict
+#   at data/<task-id>/report.md over work another task already shipped on a branch
+#   (no branch, no push, no PR, and no fixes). --base-branch names the shipped
+#   branch to review, and the first line of the report is exactly
+#   `Verdict: verified` or `Verdict: changes-requested`; a changes-requested
+#   verdict lists the findings firstmate steers back to the ship task for its
+#   next fix round, up to the home's review-round limit. The verdict also covers
+#   the shipped pull request's open review comments from human reviewers and
+#   automation (bot accounts, CI) alike - read with gh-axi on GitHub and glab on
+#   GitLab.com - and an unaddressed comment is a finding.
 #   --secondmate writes a persistent secondmate charter. The project list
 #   is cloned into the secondmate home, while the natural-language scope
 #   tells the main firstmate when to route work there; routine churn stays in its own home;
@@ -258,6 +269,7 @@ for a in "$@"; do
   fi
   case "$a" in
     --scout) KIND=scout ;;
+    --review) KIND=review ;;
     --secondmate) KIND=secondmate ;;
     --herdr-lab) HERDR_LAB=1 ;;
     --no-projects) NO_PROJECTS=1 ;;
@@ -301,14 +313,14 @@ if [ "$KIND" = ship ]; then
     *) echo "error: --mode must be one of no-mistakes, direct-PR, local-only (got '$MODE')" >&2; exit 1 ;;
   esac
 elif [ "$MODE_SET" -eq 1 ]; then
-  echo "error: --mode applies only to ship briefs; a scout delivers a report and a secondmate charter is not a delivery contract" >&2
+  echo "error: --mode applies only to ship briefs; a scout delivers a report, a review delivers a verdict, and a secondmate charter is not a delivery contract" >&2
   exit 1
 fi
 
 # A ship branch's prefix is optional per-project cosmetics, not a delivery
 # decision, but it still only makes sense where a branch is actually created.
 if [ "$KIND" != ship ] && [ "$BRANCH_PREFIX_SET" -eq 1 ]; then
-  echo "error: --branch-prefix applies only to ship briefs; a scout makes no branch and a secondmate charter is not a delivery contract" >&2
+  echo "error: --branch-prefix applies only to ship briefs; a scout makes no branch, a review reviews one, and a secondmate charter is not a delivery contract" >&2
   exit 1
 fi
 case "$BRANCH_PREFIX" in
@@ -344,19 +356,23 @@ if [ "$KIND" = ship ]; then
     FORGE_RULE_LINE="Use gh-axi for GitHub operations and chrome-devtools-axi for browser operations."
   fi
 elif [ "$FORGE_SET" -eq 1 ] || [ "$SHAPE_SET" -eq 1 ] || [ "$PR_TEXT_SET" -eq 1 ]; then
-  echo "error: --forge, --shape, and --pr apply only to ship briefs; a scout delivers a report and a secondmate charter is not a delivery contract" >&2
+  echo "error: --forge, --shape, and --pr apply only to ship briefs; a scout delivers a report, a review delivers a verdict, and a secondmate charter is not a delivery contract" >&2
   exit 1
 fi
 if [ "$BASE_BRANCH_SET" -eq 1 ]; then
   if [ "$KIND" = secondmate ] || [ -z "$BASE_BRANCH" ]; then
-    echo "error: --base-branch takes a branch name and applies only to ship and scout briefs" >&2
+    echo "error: --base-branch takes a branch name and applies only to ship, scout, and review briefs" >&2
     exit 1
   fi
   fm_base_branch_valid "$BASE_BRANCH" "$MODE" "$FORGE" "fm-brief.sh --base-branch" || exit 1
 fi
+if [ "$KIND" = review ] && [ "$BASE_BRANCH_SET" -eq 0 ]; then
+  echo "error: a review brief requires --base-branch <ship-branch>: the shipped branch it verifies is the review's subject" >&2
+  exit 1
+fi
 if [ "$KIND" != ship ]; then
   [ "$UPSTREAM_CONSENT_SET" -eq 0 ] || {
-    echo "error: --upstream-consent applies only to ship briefs; a scout publishes nothing and a charter is not a delivery contract" >&2
+    echo "error: --upstream-consent applies only to ship briefs; a scout publishes nothing, a review publishes nothing, and a charter is not a delivery contract" >&2
     exit 1
   }
   [ "$PROJECT_DIR_SET" -eq 0 ] || {
@@ -403,7 +419,7 @@ fi
 printf -v BRANCH_Q '%q' "$BRANCH"
 
 if [ "$KIND" = secondmate ] && [ "$HERDR_LAB" -eq 1 ]; then
-  echo "error: --herdr-lab applies only to crewmate ship or scout briefs" >&2
+  echo "error: --herdr-lab applies only to crewmate ship, scout, or review briefs" >&2
   exit 1
 fi
 
@@ -754,6 +770,71 @@ If your findings reveal work that should ship (e.g. you reproduced a bug and the
 EOF
 append_brief_include
 echo "scaffolded: $BRIEF (scout; replace {TASK} and {FIRSTMATE_SPEC})"
+exit 0
+fi
+
+if [ "$KIND" = review ]; then
+# A review brief's Setup names the shipped branch as its base, so the spawn
+# reset lands the reviewer exactly on the work it verifies. The base-branch
+# sentence must keep fm_brief_base_branches's exact first line, which
+# bin/fm-spawn.sh uses to agree the brief and spawn flags.
+REVIEW_SETUP="You are in a disposable git worktree of $REPO, at a detached HEAD on a clean copy of the shipped branch under review.
+Base branch: $BASE_BRANCH
+That branch is the work another crewmate shipped. Its diff against its merge-base with the repository default branch is the change you review."
+cat > "$BRIEF" <<EOF
+You are a crewmate: an autonomous worker agent managed by firstmate. Work on your own; do not wait for a human.
+
+$TASK_SECTION
+
+$HERDR_SECTION
+
+# Setup
+$REVIEW_SETUP
+This is a REVIEW task: the deliverable is a written verdict on work another crewmate already shipped, not a PR and not fixes.
+The worktree is read-only for code. Read, build, and run tests freely, but never commit, never change a tracked file, never push, and never open a PR; a fix is the ship task's job, delivered through firstmate.
+
+# Rules
+1. Never push to any remote, never open a PR, and never commit - not even a scratch commit.
+2. Stay inside this worktree; outside it, write only the review report and status file below, except for the task's empty-inventory attestation through \`fm-captain-hold.sh complete --none\`, exactly as specified under Definition of done.
+3. Use gh-axi for GitHub operations and chrome-devtools-axi for browser operations.
+4. Report status by appending one line:
+   \`$STATUS_APPEND\`
+   States: working, needs-decision, blocked, $PAUSED_VERB, done, failed.
+   Substitute \`<epoch>\` with the current Unix time in seconds - run \`date +%s\` and write the number it printed; a stamp that is not plain digits records no time at all.
+   Each append wakes firstmate, so report sparingly: only phase changes a supervisor
+   would act on and the needs-decision/blocked/paused/done/failed states. No step-by-step
+   FYI progress lines; firstmate reads your pane for that.
+   Whenever you mention a PR anywhere - a status line, your terminal, a summary - write its full
+   https:// URL exactly as the forge printed it, never a bare number such as "PR 108"; firstmate
+   copies that URL from your line rather than assembling one.
+$CREWMATE_PAUSE_INSTRUCTIONS
+5. If you hit the same obstacle twice, append \`blocked [at=<epoch>]: {why}\` and stop; firstmate will help.
+6. If a decision belongs to a human (product choices, destructive actions),
+   append \`needs-decision [at=<epoch>]: {summary of options}\` and stop. Firstmate will reply with the decision.
+   A decision or blocker you opened stays open until a \`resolved\` line carrying its exact key lands; a later \`done:\` or \`working:\` line never closes it, even when the answer is what started that work.
+   Firstmate's reply normally writes that closing line at answer time; when a blocker or wait clears WITHOUT a firstmate reply, append \`resolved [at=<epoch>]: {how it cleared}\` yourself (same \`[key=<slug>]\` if you opened it with one) as you resume.
+$SHARED_INFRA_RULE
+$SHARED_NO_CD_RULE
+
+$WAIT_BLOCK$INBOX_SECTION
+
+# Definition of done
+Review the change firstmate named under Captain's intent: the diff from the worktree's HEAD to its merge-base with the repository default branch, plus the branch's behavior as the change's description claims it.
+Run the project's own checks where they exist - tests, builds, linters - and read the diff as a reviewer, not as an author: correctness against the stated intent, regressions the change could cause, and anything the change's description leaves untrue.
+Then clear the change's open feedback: list the review comments on the shipped work's pull request - with \`gh-axi\` on GitHub (\`gh api repos/<owner>/<repo>/pulls/<n>/comments\` and \`.../issues/<n>/comments\`) or \`glab\` on GitLab.com (\`glab api projects/:id/merge_requests/<n>/notes\`) - from every source, human reviewers and automation (bot accounts, CI) alike, and check each one against the branch's current state. A comment the branch already answers is addressed; record it as resolved in the report. A comment the branch does not yet answer is a finding exactly like one of your own, citing the comment.
+Write your verdict to \`$DATA/$ID/report.md\`. The report's FIRST line is exactly one of:
+   \`Verdict: verified\` - the change does what it claims, the checks pass, every open human and automation comment is addressed, and you found no blocking issue; or
+   \`Verdict: changes-requested\` - followed by the findings, each as \`{severity}: {file}:{line}: {what is wrong and why it matters}\`, ordered most severe first; mark each finding that comes from an open comment with its comment URL so the fix round answers it directly.
+Confirm every finding against this branch before you write it: a finding you could not reproduce or evidence does not belong in the verdict, and "consider" suggestions go under a separate \`Out of scope\` section, never in the verdict count.
+If the change is unreviewable - the branch is missing, empty, or cannot be checked out - do not invent a verdict: append \`blocked [at=<epoch>]: {why}\` to the status file and stop.
+Before reporting done, read and follow \`$FM_ROOT/.agents/skills/captain-hold-lifecycle/SKILL.md\` and pass its shared completion gate for the report.
+Only when the reviewed inventory is empty, run \`FM_HOME=$(shell_quote "$FM_HOME") bash $(shell_quote "$FM_ROOT/bin/fm-captain-hold.sh") complete $(shell_quote "$ID") --none\`.
+If any captain call remains, ask firstmate to register the inventory and attest completion before you report done.
+If the command refuses, report the refusal to firstmate and stop rather than bypassing the completion gate.
+When the verdict is written, append \`done [at=<epoch>]: {Verdict: verified|changes-requested; one-line summary}\` to the status file and stop.
+EOF
+append_brief_include
+echo "scaffolded: $BRIEF (review; replace {TASK} and {FIRSTMATE_SPEC})"
 exit 0
 fi
 

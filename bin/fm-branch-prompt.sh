@@ -190,6 +190,12 @@ PROMPT
 cat "$FM_TRACKED_ROOT/.agents/skills/scout-completion/SKILL.md"
 cat <<'PROMPT'
 
+# Review rounds policy (verbatim copy of the tracked skill)
+
+PROMPT
+cat "$FM_TRACKED_ROOT/.agents/skills/review-rounds/SKILL.md"
+cat <<'PROMPT'
+
 # Captain-hold lifecycle policy (verbatim copy of the tracked skill)
 
 PROMPT

@@ -435,6 +435,7 @@ backlog_json() (  # [<backlog-path>] - defaults to this home's $BACKLOG
       | if $kind != null then $kind
         elif ($rest | test("^SCOUT(?![A-Za-z0-9_])")) then "scout"
         elif ($rest | test("^SHIP(?![A-Za-z0-9_])")) then "ship"
+        elif ($rest | test("^REVIEW(?![A-Za-z0-9_])")) then "review"
         else null end;
     def hold_metadata($rest):
       cap($rest; ".*\\(hold:[[:space:]]*(?<v>[^)]*)");

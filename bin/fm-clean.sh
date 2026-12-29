@@ -188,9 +188,9 @@ crew_classify() {  # <id> <kind> <remote> <state> <decisions> <hold_kind> <backl
     CREW_REASON="held for the captain"; return
   fi
   if [ -n "$deps" ]; then CREW_REASON="follow-up $deps depends on it"; return; fi
-  if [ "$kind" = scout ]; then
-    if [ "$report" != true ]; then CREW_REASON="no scout report yet"; return; fi
-    CREW_VERDICT=teardown CREW_REASON="scout report present"; return
+  if [ "$kind" = scout ] || [ "$kind" = review ]; then
+    if [ "$report" != true ]; then CREW_REASON="no $kind report yet"; return; fi
+    CREW_VERDICT=teardown CREW_REASON="$kind report present"; return
   fi
   if fm_pr_metadata_identity_parse "$meta" && [ -n "$FM_PR_META_URL" ]; then
     if pr_merged_locally "$id"; then

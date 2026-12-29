@@ -516,6 +516,8 @@ never_send_check() {
 brief_kind() {
   if grep -qxF 'This is a SCOUT task: the deliverable is a written report, not a PR.' "$BRIEF"; then
     printf 'Brief kind: scout (report only)\n\n'
+  elif grep -qxF 'This is a REVIEW task: the deliverable is a written verdict on work another crewmate already shipped, not a PR and not fixes.' "$BRIEF"; then
+    printf 'Brief kind: review (verdict only)\n\n'
   fi
 }
 task_sections() {

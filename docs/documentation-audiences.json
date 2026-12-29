@@ -615,6 +615,10 @@
       "audience": "agent-runtime"
     },
     {
+      "path": ".agents/skills/review-rounds/SKILL.md",
+      "audience": "agent-runtime"
+    },
+    {
       "path": ".agents/skills/session-start-recovery/SKILL.md",
       "audience": "agent-runtime"
     },

@@ -259,6 +259,11 @@ Load `ship-landing` when a ship reports a PR or ready branch, when deciding or m
 
 Load `scout-completion` when a scout reports completion, presents a visual artifact for iteration, or is being considered for promotion to implementation.
 
+### Review rounds
+
+Load `review-rounds` when a review task reports completion, or when the captain asks for a review/verify pass over shipped work.
+A review task (`bin/fm-brief.sh --review` + `bin/fm-spawn.sh --review --base-branch <ship-branch> --review-of <ship-id>`) verifies a ship task's pushed branch — its diff, its checks, and the shipped pull request's open comments from humans and automation alike — and writes a verdict. Process the verdict through `bin/fm-review-round.sh`: a verified verdict tears the review down and the ship task's delivery proceeds; a changes-requested verdict steers the ship worker into another fix round, bounded by `config/review-max-rounds` (default 3), after which the loop escalates to the captain instead of steering again.
+
 ## 8. Supervision protocol
 
 Fleet supervision is an always-loaded operational contract; `docs/architecture.md`, `docs/turnend-guard.md`, the emitted session-start block, and script help own mechanisms and harness-specific recipes.
