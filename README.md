@@ -1,4 +1,9 @@
 <h1 align="center">firstmate</h1>
+
+<p align="center">
+	<img width="300" src="./.github/images/logo.png">
+</p>
+
 <p align="center"><strong>This is a personal fork of the upstream <a href="https://github.com/kunchenguid/firstmate">firstmate</a> project.</strong><br />
 It is maintained separately and drops several agents and backends.<br />
 Upstream is the place for the full, supported version.</p>
