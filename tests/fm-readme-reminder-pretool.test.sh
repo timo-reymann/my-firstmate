@@ -15,7 +15,7 @@ make_repo() {
   local dir=$1 heading=${2:-yes}
   git init -q "$dir"
   if [ "$heading" = yes ]; then
-    printf '# T\n\n## Changes from upstream\n\n- x\n' > "$dir/README.md"
+    printf '# T\n\n## Features\n\n- x\n' > "$dir/README.md"
   else
     printf '# T\n' > "$dir/README.md"
   fi
@@ -47,7 +47,7 @@ test_fires_on_user_visible_commit() {
   run_hook "$r" 'git commit -m "feat: thing"'
   [ "$RC" -eq 0 ] || fail "exit $RC"
   printf '%s' "$OUT" | jq -e '.hookSpecificOutput.hookEventName == "PreToolUse"
-    and (.hookSpecificOutput.additionalContext | contains("Changes from upstream"))
+    and (.hookSpecificOutput.additionalContext | contains("Features"))
     and (has("permissionDecision") | not)' >/dev/null || fail "bad JSON: $OUT"
   run_hook "$r" 'git commit -m "feat: thing"'
   assert_silent "second identical commit attempt in the same session"

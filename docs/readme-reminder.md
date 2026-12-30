@@ -5,7 +5,7 @@ This document is the authoritative contract for the advisory README reminder hoo
 
 ## Purpose and boundary
 
-This fork keeps a "Changes from upstream" list in `README.md`.
+The project keeps a "Features" list in `README.md`.
 When a commit changes user-visible material but leaves README.md alone, the list drifts.
 The hook reminds the agent to update the list in the same branch.
 
@@ -20,7 +20,7 @@ It fires on a `git commit` command when all of these hold:
 - The commit includes user-visible material: `bin/`, `.agents/skills/`, `skills/`, `.claude/`, `.github/workflows/`, `AGENTS.md`, or `skills-lock.json`.
   The set is the staged files from `git diff --cached --name-only`, plus tracked modifications when the command carries `-a` or `--all`.
 - The commit does not include `README.md`.
-- `README.md` has a "Changes from upstream" heading, so the upstream template is unaffected.
+- `README.md` has a "Features" heading, so a README without one is unaffected.
 - The commit is not a `docs:` or `docs(...)` commit, a `Merge` commit, or a `--fixup`, `--squash`, or `--no-edit` commit.
 - The same file set was not already reminded about in this session.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Advisory PreToolUse reminder: a commit that changes user-visible repository
-# material should also update the README's "Changes from upstream" list.
+# material should also update the README's "Features" list.
 #
 # This is a pure reminder. It never denies, never blocks a commit, and never
 # changes pipeline behavior. It prints Claude's additionalContext JSON on stdout
@@ -16,7 +16,7 @@
 #     `Merge ...`, `fixup!`, `squash!`);
 #   - the commit already includes README.md;
 #   - the commit includes no user-visible material (bin/, skills, .claude/, AGENTS.md, ...);
-#   - README.md has no "Changes from upstream" heading;
+#   - README.md has no "Features" heading;
 #   - the same staged-file set was already reminded about in this session;
 #   - the payload came from another host, or jq/git is missing, or anything fails.
 set -u
@@ -59,7 +59,7 @@ DIR=$(printf '%s' "$PAYLOAD" | jq -r '.cwd // empty' 2>/dev/null) || exit 0
 [ -n "$DIR" ] || DIR=${CLAUDE_PROJECT_DIR:-$PWD}
 TOP=$(git -C "$DIR" rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ -f "$TOP/README.md" ] || exit 0
-grep -Eq '^#+[[:space:]]+Changes from upstream' "$TOP/README.md" 2>/dev/null || exit 0
+grep -Eq '^#+[[:space:]]+Features' "$TOP/README.md" 2>/dev/null || exit 0
 
 FILES=$(git -C "$TOP" diff --cached --name-only 2>/dev/null) || exit 0
 # `git commit -a` / `--all` also takes tracked modifications.
@@ -85,6 +85,6 @@ MARKDIR="$GIT_DIR/fm-readme-reminder"
 [ -e "$MARKDIR/$KEY" ] && exit 0
 mkdir -p "$MARKDIR" 2>/dev/null && : > "$MARKDIR/$KEY" 2>/dev/null
 
-MSG='README reminder: this commit changes user-visible material but does not include README.md. If the change is user-visible (a harness, backend, skill, hook, or documented behavior added, changed, or removed), update the "Changes from upstream" list in README.md and add that change to this same branch. This is advisory only; the commit is not blocked.'
+MSG='README reminder: this commit changes user-visible material but does not include README.md. If the change is user-visible (a harness, backend, skill, hook, or documented behavior added, changed, or removed), update the "Features" list in README.md and add that change to this same branch. This is advisory only; the commit is not blocked.'
 jq -cn --arg m "$MSG" '{hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null || exit 0
 exit 0
