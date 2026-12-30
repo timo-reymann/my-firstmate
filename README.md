@@ -45,6 +45,10 @@ Full architecture - the supervision engine, worktree isolation, secondmates, dis
 
 ## Features
 
+![The firstmate screen with invented example data: fleet activity on top, the first mate chat on the left, the workers and a live view on the right.](docs/assets/screen.svg)
+
+*The firstmate screen (illustration with invented data).*
+
 - **One liaison** - you talk only to the first mate; it dispatches, supervises, escalates real decisions, and reports outcomes.
 - **A visible crew** - every worker runs in its own Herdr tab, tmux window, or Orca terminal that you can watch or type into.
 - **Disposable worktrees** - each task runs in a clean [treehouse](https://github.com/kunchenguid/treehouse) or Orca worktree, so parallel work never collides.
