@@ -1,96 +1,29 @@
-<h1 align="center">firstmate</h1>
-<p align="center"><strong>This is a personal fork of the upstream <a href="https://github.com/kunchenguid/firstmate">firstmate</a> project.</strong><br />
-It is maintained separately and drops several agents and backends.<br />
-Upstream is the place for the full, supported version.</p>
-<p align="center">
-  <a
-    href="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-blue?style=flat-square"
-    ><img
-      alt="Platform"
-      src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-blue?style=flat-square"
-  /></a>
-  <a href="https://x.com/kunchenguid"
-    ><img
-      alt="X"
-      src="https://img.shields.io/badge/X-@kunchenguid-black?style=flat-square"
-  /></a>
-  <a href="https://discord.gg/Wsy2NpnZDu"
-    ><img
-      alt="Discord"
-      src="https://img.shields.io/discord/1439901831038763092?style=flat-square&label=discord"
-  /></a>
-</p>
+# firstmate
 
-<h3 align="center">Talk to one agent. Ship with a crew.</h3>
+![firstmate: talk to one agent, ship with a crew](docs/assets/banner.svg)
 
-## Getting started
+![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-blue?style=flat-square)
+[![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen?style=flat-square)](https://github.com/RichardLitt/standard-readme)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-You need [herdr](https://herdr.dev), `uv`, `jq`, and `claude` or `opencode`.
+> Talk to one agent, the first mate, and ship with a crew of coding agents.
 
-Link the three binaries from `contrib/` into a directory on your `PATH`.
-`~/.bin` is only an example; any `PATH` directory works.
+This is a personal fork of the upstream [firstmate](https://github.com/kunchenguid/firstmate) project.
+It is maintained separately and drops several agents and backends.
+Upstream is the place for the full, supported version.
 
-```sh
-FIRSTMATE_DIR=/path/to/your/firstmate/clone
-mkdir -p ~/.bin
-ln -sf "$FIRSTMATE_DIR/contrib/firstmate" ~/.bin/firstmate
-ln -sf "$FIRSTMATE_DIR/contrib/firstmate-herdr" ~/.bin/firstmate-herdr
-ln -sf "$FIRSTMATE_DIR/contrib/firstmate-tui" ~/.bin/firstmate-tui
-case ":$PATH:" in *":$HOME/.bin:"*) echo "~/.bin is on your PATH" ;; *) echo "add ~/.bin to your PATH" ;; esac
-```
+## Table of Contents
 
-- `firstmate` opens the herdr screen; `firstmate --plain` stays in one terminal.
-- `firstmate-herdr` builds the herdr screen directly.
-- `firstmate-tui` is the read-only view that the screen's panes run.
+- [Background](#background)
+- [Install](#install)
+- [Usage](#usage)
+- [Changes from upstream](#changes-from-upstream)
+- [Documentation](#documentation)
+- [Maintainers](#maintainers)
+- [Contributing](#contributing)
+- [License](#license)
 
-Check that it works with `firstmate-herdr --check`, which reports what is missing and stops.
-If the clone is not at `~/workspace/firstmate`, export `FIRSTMATE_DIR` with its path so the launchers find it.
-More detail is in [contrib/README.md](contrib/README.md).
-
-## Changes from upstream
-
-Upstream: <https://github.com/kunchenguid/firstmate>.
-
-This fork removes the following.
-
-- Agents: Grok, Pi, `pi-signed`, and Oh My Pi (`omp`) are no longer supported.
-- Backends: cmux, Paseo, Rex, tern, hc, Zellij, and T3 Code are no longer supported.
-  tmux, Herdr, and Orca remain.
-- The Pi worker account pin, the `ultra` effort level that existed only for native Codex through Pi, and the Pi stream-silence watcher option.
-- The Claude Calm working-ship sprite.
-  The rest of Calm is unchanged.
-- The vendor auth probe, which had Grok as its only probe.
-- The header image and the star history chart in this README.
-
-This fork adds the following.
-
-- The `lavish` skill, for visual plans and reviews through `lavish-axi`.
-  It is versioned in `.agents/skills/lavish/`, with its source pinned in `skills-lock.json`.
-- Guidance in `AGENTS.md` that plans, comparisons, diagrams, and structured reports go to `lavish-axi`, and that a worker, never the first mate, builds a visual plan.
-- The `board-design` skill: one stylesheet and usage rule for every firstmate board, with light and dark mode, Source Sans 3, and status glyphs that match the chat task list.
-  It lives in `.agents/skills/board-design/`; scout briefs point to it, and the Bearings board uses it.
-- Three optional launchers in `contrib/`: `firstmate` (resume or start the session, in the firstmate screen when Herdr is usable), `firstmate-herdr` (the firstmate screen in Herdr), and `firstmate-tui` (its views); see [contrib/README.md](contrib/README.md).
-- The `review` agent kind, closing the delivery loop: scout investigates, ship delivers, and a spawned review task verifies the shipped branch - its diff, its checks, and the pull request's open comments from human reviewers and automation alike (gh-axi on GitHub, glab on GitLab.com) - and reports `Verdict: verified` or `Verdict: changes-requested`.
-  `bin/fm-review-round.sh` turns a changes-requested verdict into another fix round steered back to the ship task, bounded by `config/review-max-rounds` (default 3), after which the loop escalates to the captain instead of steering again.
-- The firstmate screen: `firstmate-herdr` builds one Herdr tab with the activity across the top (the last 8 fleet ledger events), the first mate bottom left, and the workers bottom right (needs-you first, over a live view of the selected worker's screen that you can type into).
-  Both views are `contrib/firstmate-tui`, in Python and Textual, run through `uv`, which the screen needs.
-  The fork ships no bash fleet view.
-- An agent setting for the `firstmate` launcher: `FIRSTMATE_AGENT` or `~/.config/firstmate/agent` selects `claude` (the default) or `opencode`.
-- A Claude hook that reminds the agent to update this list when a commit changes user-visible material (`bin/fm-readme-reminder-pretool.sh`, `docs/readme-reminder.md`).
-
-This fork changes the following.
-
-- The default runtime backend is Herdr, not tmux.
-  It applies only when no `--backend`, `FM_BACKEND`, `config/backend`, `$TMUX`, or `HERDR_ENV=1` selects a backend; that order is unchanged.
-  When Herdr is missing, a spawn that only the default selected refuses and says how to choose tmux (`tmux` in `config/backend`, or `FM_BACKEND=tmux`); it never falls back on its own.
-  The default lives in `FM_BACKEND_DEFAULT_NAME` in `bin/fm-backend.sh`, checked by `fm_backend_default_check` there and called from `bin/fm-spawn.sh`; `docs/configuration.md` ("Backend selection order") documents it.
-- `contrib/README.md` also explains how the firstmate screen works, its limits, linking the launchers, and how to run their tests.
-
-The supervision host dispatch code, which decides which wake rows the away session may take, moved out of the Pi extension folder into a neutral module (`bin/lib/fm-host-dispatch.ts`, run through `bin/fm-host-dispatch.mjs`).
-Its behavior is unchanged.
-The branch contract doc is now [docs/supervision-branch.md](docs/supervision-branch.md).
-
-## What it is
+## Background
 
 You can run one coding agent easily.
 But the moment you want three project tasks done in parallel - fixes, investigations, plans, audits - you become a tab-juggler: babysitting sessions, copy-pasting context between repos, forgetting which terminal had the failing test.
@@ -105,82 +38,7 @@ An agent distro is a portable directory of instructions, skills, tooling, polici
 There is no app to install: the cloned repo is the distro - `AGENTS.md`, bundled firstmate skills, and helper scripts that any terminal coding agent can follow.
 Launching a supported harness inside it for your primary session instantiates your first mate - and makes you the captain.
 
-## Features
-
-- **One liaison** - you talk only to the first mate; it dispatches, supervises, escalates only real decisions, and reports plain outcomes.
-- **A visible crew** - every crewmate works in its own tmux window or Herdr tab, or in an experimental Orca terminal you can watch or interact with; the first mate reconciles.
-- **Disposable worktrees** - each task runs in a clean [treehouse](https://github.com/kunchenguid/treehouse) git worktree, or an Orca-managed worktree when `backend=orca`, so parallel work on one repo never collides.
-- **Three task shapes** - ship tasks deliver authorized changes; scout tasks leave standalone investigation reports when the intake contract warrants separate research; review tasks verify a ship task's shipped branch - including the pull request's open comments from humans and automation - and drive bounded fix rounds.
-- **Explicit project modes** - each project ships via `no-mistakes`, `direct-PR`, or `local-only`, with an optional `+yolo` merge-autonomy flag, an optional `branch=<prefix>` override for the default `fm/` ship-branch prefix, and an optional `forge=gerrit` binding under which the worker publishes a Gerrit change instead of opening a pull request, plus an optional `pr=manual` token under which the worker writes the PR title and body instead of the pipeline.
-- **Self-repo boundary** - a home runs as firstmate user/operator by default, so a firstmate bug is diagnosed and patched locally but never pushed, PRed, issued, commented, or forked upstream on its own; publishing to firstmate's own repository needs the `config/firstmate-role` maintainer opt-in or a per-task captain consent ([schema](docs/configuration.md#firstmate-role-configfirstmate-role)).
-- **Optional secondmates** - opt in to persistent second mates that run from isolated firstmate homes with their own `FM_HOME`, state, projects, and session lock, either locally or as a whole home on an SSH-reachable host, with guarded updates and recovery that never turns an unavailable remote route into a local replacement.
-- **Event-driven, zero-token supervision** - a bash watcher sleeps on the fleet and wakes the first mate only when something needs you; verified primary harnesses also get a turn-end backstop that blocks or follows up on a blind stop when work is under way and supervision is not live.
-- **Optional Relay** - opt in with one local `.env` pairing token so firstmate can answer your public mentions on X and Discord alike, act on normal reversible mention requests through the same lifecycle as chat requests, acknowledge spawned work, and post up to three public-safe completion follow-ups within seven days for genuine milestones and the final outcome without changing non-Relay behavior; a final reply promised in a thread becomes durable state that is reconciled from disk, so a restart or a compacted conversation cannot lose it; dry-run preview records would-be replies and dismissals locally before go-live.
-- **Strict project boundary** - the first mate is read-only over your projects except for the narrow guarded and captain-approved operations authorized by [hard rule 1](AGENTS.md#1-identity-and-prime-directives), including fleet sync's guarded safe branch pruning; crewmates make every other project change behind the configured merge authority.
-- **Restart-proof** - all state lives on disk and in the active session backend (see [backend selection](docs/configuration.md#backend-selection-order)); the next session reconciles after a restart, while ordinary supervision recovers confirmed-dead secondmate agents without waiting for one.
-
-Full detail on every feature lives in [docs/architecture.md](docs/architecture.md).
-
-## Quick Start
-
-### Requirements
-
-- A verified primary agent harness: Claude Code, Codex, OpenCode, Cursor Agent CLI, or Antigravity CLI (`agy`).
-- Git and the GitHub CLI, authenticated through `gh auth login`.
-- The CLI and dependencies for your selected runtime backend; this fork defaults to Herdr, and tmux remains the reference backend.
-
-The first mate detects supported missing or outdated tools and offers their install or upgrade after you approve.
-Backend-specific setup is linked in [Documentation](#documentation).
-
-### Recommended harnesses
-
-**Claude Code is the recommended harness** for running the primary firstmate session.
-Claude Code uses tracked Stop and StopFailure hooks for [tokenless watcher re-arm and rewake](docs/watcher-continuity.md#claude-stop-hook), including API-error turn ends, and has a verified turn-end guard path when launched with its documented setup.
-
-Codex and OpenCode are also verified and supported as primary harnesses; Codex uses bounded foreground checkpoints unless a home opts in to its model-free native Stop park, and OpenCode uses a TUI plugin, so both carry more harness-specific supervision tradeoffs than Claude Code.
-Cursor Agent CLI is verified as a primary too, using a tracked project-scope `.cursor/hooks.json` whose `stop` hook parks on the watcher between turns, closest in shape to Claude Code's.
-Launch it with `--trust`, or none of its project hooks load; it also has no turn-end hook in headless `cursor-agent -p`, so run the primary session interactively.
-Antigravity CLI (`agy`) is verified as a primary too, using a tracked project-local `.agents/hooks.json` whose Stop hook parks on the watcher between turns like Cursor's.
-
-### Install and launch
-
-```sh
-gh auth login
-git clone https://github.com/kunchenguid/firstmate
-cd firstmate
-```
-
-Then launch the recommended harness; AGENTS.md takes over from there:
-
-```sh
-claude
-```
-
-The `/calm` toggle on Claude Code, behind its default-off early-access function-hooks flag, hides supported transcript chrome, including canonically classified Firstmate operational user rows, while preserving all model context and session data.
-Calm changes only presentation, not the user-role delivery, ordering, authority, persistence, or exports of the operational inputs it hides.
-The preference persists for the effective Firstmate home, and toggling it off restores ordinary rendering.
-[Calm's current behavior and supported limits](docs/calm.md) are separate from its [version-scoped maintainer evidence](docs/calm-mode-feasibility.md).
-
-### Talk to it
-
-```sh
-> ahoy! look at my github project xyz, then fix the flaky login test and add dark mode
-
-# firstmate checks its toolchain (asking your consent before installing or upgrading anything),
-# clones the project under projects/ and spawns two isolated workers in the active backend.
-# Minutes later:
-
-  PR ready for review, captain: https://github.com/you/xyz/pull/42
-  (fix flaky login test - risk: low - CI green)
-
-> alright merge it
-```
-
-### More backends
-
-Setup guides for Herdr (this fork's default), tmux, and Orca are linked in [Documentation](#documentation) below.
-
-## How It Works
+### How it works
 
 ```
             you (the captain)
@@ -214,7 +72,102 @@ Optional secondmates extend this to persistent local or whole-home remote second
 
 Full architecture - the supervision engine, worktree isolation, secondmates, dispatch profiles, project modes, optional Relay, fleet sync, and self-update - is in [docs/architecture.md](docs/architecture.md).
 
-## Built-in skills
+## Install
+
+You need [herdr](https://herdr.dev), `uv`, `jq`, and `claude` or `opencode`.
+
+Link the three binaries from `contrib/` into a directory on your `PATH`.
+`~/.bin` is only an example; any `PATH` directory works.
+
+```sh
+FIRSTMATE_DIR=/path/to/your/firstmate/clone
+mkdir -p ~/.bin
+ln -sf "$FIRSTMATE_DIR/contrib/firstmate" ~/.bin/firstmate
+ln -sf "$FIRSTMATE_DIR/contrib/firstmate-herdr" ~/.bin/firstmate-herdr
+ln -sf "$FIRSTMATE_DIR/contrib/firstmate-tui" ~/.bin/firstmate-tui
+case ":$PATH:" in *":$HOME/.bin:"*) echo "~/.bin is on your PATH" ;; *) echo "add ~/.bin to your PATH" ;; esac
+```
+
+- `firstmate` opens the herdr screen; `firstmate --plain` stays in one terminal.
+- `firstmate-herdr` builds the herdr screen directly.
+- `firstmate-tui` is the read-only view that the screen's panes run.
+
+Check that it works with `firstmate-herdr --check`, which reports what is missing and stops.
+If the clone is not at `~/workspace/firstmate`, export `FIRSTMATE_DIR` with its path so the launchers find it.
+More detail is in [contrib/README.md](contrib/README.md).
+
+### Requirements
+
+- A verified primary agent harness: Claude Code, Codex, OpenCode, Cursor Agent CLI, or Antigravity CLI (`agy`).
+- Git and the GitHub CLI, authenticated through `gh auth login`.
+- The CLI and dependencies for your selected runtime backend; this fork defaults to Herdr, and tmux remains the reference backend.
+
+The first mate detects supported missing or outdated tools and offers their install or upgrade after you approve.
+Backend-specific setup is linked in [Documentation](#documentation).
+
+### Recommended harnesses
+
+**Claude Code is the recommended harness** for running the primary firstmate session.
+Claude Code uses tracked Stop and StopFailure hooks for [tokenless watcher re-arm and rewake](docs/watcher-continuity.md#claude-stop-hook), including API-error turn ends, and has a verified turn-end guard path when launched with its documented setup.
+
+Codex and OpenCode are also verified and supported as primary harnesses; Codex uses bounded foreground checkpoints unless a home opts in to its model-free native Stop park, and OpenCode uses a TUI plugin, so both carry more harness-specific supervision tradeoffs than Claude Code.
+Cursor Agent CLI is verified as a primary too, using a tracked project-scope `.cursor/hooks.json` whose `stop` hook parks on the watcher between turns, closest in shape to Claude Code's.
+Launch it with `--trust`, or none of its project hooks load; it also has no turn-end hook in headless `cursor-agent -p`, so run the primary session interactively.
+Antigravity CLI (`agy`) is verified as a primary too, using a tracked project-local `.agents/hooks.json` whose Stop hook parks on the watcher between turns like Cursor's.
+
+### Install and launch
+
+```sh
+gh auth login
+git clone https://github.com/timo-reymann/my-firstmate
+cd my-firstmate
+```
+
+Then launch the recommended harness; AGENTS.md takes over from there:
+
+```sh
+claude
+```
+
+The `/calm` toggle on Claude Code, behind its default-off early-access function-hooks flag, hides supported transcript chrome, including canonically classified Firstmate operational user rows, while preserving all model context and session data.
+Calm changes only presentation, not the user-role delivery, ordering, authority, persistence, or exports of the operational inputs it hides.
+The preference persists for the effective Firstmate home, and toggling it off restores ordinary rendering.
+[Calm's current behavior and supported limits](docs/calm.md) are separate from its [version-scoped maintainer evidence](docs/calm-mode-feasibility.md).
+
+## Usage
+
+### Talk to it
+
+```sh
+> ahoy! look at my github project xyz, then fix the flaky login test and add dark mode
+
+# firstmate checks its toolchain (asking your consent before installing or upgrading anything),
+# clones the project under projects/ and spawns two isolated workers in the active backend.
+# Minutes later:
+
+  PR ready for review, captain: https://github.com/you/xyz/pull/42
+  (fix flaky login test - risk: low - CI green)
+
+> alright merge it
+```
+
+### Features
+
+- **One liaison** - you talk only to the first mate; it dispatches, supervises, escalates only real decisions, and reports plain outcomes.
+- **A visible crew** - every crewmate works in its own tmux window or Herdr tab, or in an experimental Orca terminal you can watch or interact with; the first mate reconciles.
+- **Disposable worktrees** - each task runs in a clean [treehouse](https://github.com/kunchenguid/treehouse) git worktree, or an Orca-managed worktree when `backend=orca`, so parallel work on one repo never collides.
+- **Three task shapes** - ship tasks deliver authorized changes; scout tasks leave standalone investigation reports when the intake contract warrants separate research; review tasks verify a ship task's shipped branch - including the pull request's open comments from humans and automation - and drive bounded fix rounds.
+- **Explicit project modes** - each project ships via `no-mistakes`, `direct-PR`, or `local-only`, with an optional `+yolo` merge-autonomy flag, an optional `branch=<prefix>` override for the default `fm/` ship-branch prefix, and an optional `forge=gerrit` binding under which the worker publishes a Gerrit change instead of opening a pull request, plus an optional `pr=manual` token under which the worker writes the PR title and body instead of the pipeline.
+- **Self-repo boundary** - a home runs as firstmate user/operator by default, so a firstmate bug is diagnosed and patched locally but never pushed, PRed, issued, commented, or forked upstream on its own; publishing to firstmate's own repository needs the `config/firstmate-role` maintainer opt-in or a per-task captain consent ([schema](docs/configuration.md#firstmate-role-configfirstmate-role)).
+- **Optional secondmates** - opt in to persistent second mates that run from isolated firstmate homes with their own `FM_HOME`, state, projects, and session lock, either locally or as a whole home on an SSH-reachable host, with guarded updates and recovery that never turns an unavailable remote route into a local replacement.
+- **Event-driven, zero-token supervision** - a bash watcher sleeps on the fleet and wakes the first mate only when something needs you; verified primary harnesses also get a turn-end backstop that blocks or follows up on a blind stop when work is under way and supervision is not live.
+- **Optional Relay** - opt in with one local `.env` pairing token so firstmate can answer your public mentions on X and Discord alike, act on normal reversible mention requests through the same lifecycle as chat requests, acknowledge spawned work, and post up to three public-safe completion follow-ups within seven days for genuine milestones and the final outcome without changing non-Relay behavior; a final reply promised in a thread becomes durable state that is reconciled from disk, so a restart or a compacted conversation cannot lose it; dry-run preview records would-be replies and dismissals locally before go-live.
+- **Strict project boundary** - the first mate is read-only over your projects except for the narrow guarded and captain-approved operations authorized by [hard rule 1](AGENTS.md#1-identity-and-prime-directives), including fleet sync's guarded safe branch pruning; crewmates make every other project change behind the configured merge authority.
+- **Restart-proof** - all state lives on disk and in the active session backend (see [backend selection](docs/configuration.md#backend-selection-order)); the next session reconciles after a restart, while ordinary supervision recovers confirmed-dead secondmate agents without waiting for one.
+
+Full detail on every feature lives in [docs/architecture.md](docs/architecture.md).
+
+### Built-in skills
 
 Firstmate ships these user-invocable built-in skills.
 Claude uses the slash form shown here; codex uses the same names with `$`, such as `$afk`.
@@ -242,7 +195,7 @@ Bearings invocation examples:
 
 Agent-only reference skills live under `.agents/skills/` and are loaded by firstmate at the trigger points named in [`AGENTS.md`](AGENTS.md).
 
-### Two-tier skill layout
+#### Two-tier skill layout
 
 Firstmate's skills live in two separate places with different audiences:
 
@@ -251,6 +204,53 @@ Firstmate's skills live in two separate places with different audiences:
   Each one is a self-contained skill with no dependency on firstmate's paths, tools, or vocabulary.
   Today that is `skills/stow`, a generic session-knowledge-sweep skill that routes findings by explicit instruction first, then existing local conventions, then a private `.stow-notes.md` fallback, and curates tiered entries through decay, local archival, and user-approved on-demand offload proposals.
   It intentionally shares no code with the firstmate-internal `.agents/skills/stow` it is named after, so the two can evolve independently.
+
+### More backends
+
+Setup guides for Herdr (this fork's default), tmux, and Orca are linked in [Documentation](#documentation) below.
+
+## Changes from upstream
+
+Upstream: <https://github.com/kunchenguid/firstmate>.
+
+This fork removes the following.
+
+- Agents: Grok, Pi, `pi-signed`, and Oh My Pi (`omp`) are no longer supported.
+- Backends: cmux, Paseo, Rex, tern, hc, Zellij, and T3 Code are no longer supported.
+  tmux, Herdr, and Orca remain.
+- The Pi worker account pin, the `ultra` effort level that existed only for native Codex through Pi, and the Pi stream-silence watcher option.
+- The Claude Calm working-ship sprite.
+  The rest of Calm is unchanged.
+- The vendor auth probe, which had Grok as its only probe.
+- Upstream's header image and star history chart in this README.
+
+This fork adds the following.
+
+- The `lavish` skill, for visual plans and reviews through `lavish-axi`.
+  It is versioned in `.agents/skills/lavish/`, with its source pinned in `skills-lock.json`.
+- Guidance in `AGENTS.md` that plans, comparisons, diagrams, and structured reports go to `lavish-axi`, and that a worker, never the first mate, builds a visual plan.
+- The `board-design` skill: one stylesheet and usage rule for every firstmate board, with light and dark mode, Source Sans 3, and status glyphs that match the chat task list.
+  It lives in `.agents/skills/board-design/`; scout briefs point to it, and the Bearings board uses it.
+- Three optional launchers in `contrib/`: `firstmate` (resume or start the session, in the firstmate screen when Herdr is usable), `firstmate-herdr` (the firstmate screen in Herdr), and `firstmate-tui` (its views); see [contrib/README.md](contrib/README.md).
+- The `review` agent kind, closing the delivery loop: scout investigates, ship delivers, and a spawned review task verifies the shipped branch - its diff, its checks, and the pull request's open comments from human reviewers and automation alike (gh-axi on GitHub, glab on GitLab.com) - and reports `Verdict: verified` or `Verdict: changes-requested`.
+  `bin/fm-review-round.sh` turns a changes-requested verdict into another fix round steered back to the ship task, bounded by `config/review-max-rounds` (default 3), after which the loop escalates to the captain instead of steering again.
+- The firstmate screen: `firstmate-herdr` builds one Herdr tab with the activity across the top (the last 8 fleet ledger events), the first mate bottom left, and the workers bottom right (needs-you first, over a live view of the selected worker's screen that you can type into).
+  Both views are `contrib/firstmate-tui`, in Python and Textual, run through `uv`, which the screen needs.
+  The fork ships no bash fleet view.
+- An agent setting for the `firstmate` launcher: `FIRSTMATE_AGENT` or `~/.config/firstmate/agent` selects `claude` (the default) or `opencode`.
+- A Claude hook that reminds the agent to update this list when a commit changes user-visible material (`bin/fm-readme-reminder-pretool.sh`, `docs/readme-reminder.md`).
+
+This fork changes the following.
+
+- The default runtime backend is Herdr, not tmux.
+  It applies only when no `--backend`, `FM_BACKEND`, `config/backend`, `$TMUX`, or `HERDR_ENV=1` selects a backend; that order is unchanged.
+  When Herdr is missing, a spawn that only the default selected refuses and says how to choose tmux (`tmux` in `config/backend`, or `FM_BACKEND=tmux`); it never falls back on its own.
+  The default lives in `FM_BACKEND_DEFAULT_NAME` in `bin/fm-backend.sh`, checked by `fm_backend_default_check` there and called from `bin/fm-spawn.sh`; `docs/configuration.md` ("Backend selection order") documents it.
+- `contrib/README.md` also explains how the firstmate screen works, its limits, linking the launchers, and how to run their tests.
+
+The supervision host dispatch code, which decides which wake rows the away session may take, moved out of the Pi extension folder into a neutral module (`bin/lib/fm-host-dispatch.ts`, run through `bin/fm-host-dispatch.mjs`).
+Its behavior is unchanged.
+The branch contract doc is now [docs/supervision-branch.md](docs/supervision-branch.md).
 
 ## Documentation
 
@@ -281,10 +281,15 @@ Firstmate's skills live in two separate places with different audiences:
 - [`AGENTS.md`](AGENTS.md) - the supervisor contract, role boundary, and routing index for conditional procedures.
 - [CONTRIBUTING.md](CONTRIBUTING.md) - how to contribute, including the dev/test commands.
 
+## Maintainers
+
+[@timo-reymann](https://github.com/timo-reymann) maintains this fork.
+[@kunchenguid](https://github.com/kunchenguid) maintains upstream firstmate.
+
 ## Contributing
 
 Contributions are welcome - see [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, repo conventions, and how to run the tests.
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+[MIT](LICENSE) © Kun Chen
