@@ -3,16 +3,17 @@
 ## Talk to it
 
 ```sh
-> ahoy! look at my github project xyz, then fix the flaky login test and add dark mode
+> work on ticket ABC-123, and address the review comments on PR 57
 
 # firstmate checks its toolchain (asking your consent before installing or upgrading anything),
-# clones the project under projects/ and spawns two isolated workers in the active backend.
-# Minutes later:
+# reads the ticket and the PR, and spawns two isolated workers in the active backend.
+# Later:
 
-  PR ready for review, captain: https://github.com/you/xyz/pull/42
-  (fix flaky login test - risk: low - CI green)
+  PR ready for review, captain: https://github.com/you/xyz/pull/58
+  (ABC-123 - risk: low - CI green, review verified)
+  PR 57 updated: 3 comments fixed and answered, CI green.
 
-> alright merge it
+> merge both
 ```
 
 ## Built-in skills

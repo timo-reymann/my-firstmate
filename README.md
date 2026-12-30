@@ -53,12 +53,13 @@ The [install guide](https://timo-reymann.github.io/my-firstmate/install/) has th
 ## Usage
 
 ```sh
-> ahoy! look at my github project xyz, then fix the flaky login test and add dark mode
+> work on ticket ABC-123, and address the review comments on PR 57
 
-  PR ready for review, captain: https://github.com/you/xyz/pull/42
-  (fix flaky login test - risk: low - CI green)
+  PR ready for review, captain: https://github.com/you/xyz/pull/58
+  (ABC-123 - risk: low - CI green, review verified)
+  PR 57 updated: 3 comments fixed and answered, CI green.
 
-> alright merge it
+> merge both
 ```
 
 The [usage guide](https://timo-reymann.github.io/my-firstmate/usage/) lists the built-in skills.
