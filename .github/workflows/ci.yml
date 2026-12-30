@@ -36,7 +36,7 @@ concurrency:
 # exactly as before. The skip is a job-level condition, repeated per job
 # because workflow syntax has no shared anchor, and never a trigger filter: a
 # job skipped by its condition reports success, while a workflow filtered out
-# at the trigger stays pending and blocks the merge. CONTRIBUTING.md documents
+# at the trigger stays pending and blocks the merge. docs/development.md documents
 # the variables.
 #
 # Outside pull request gate: the full suite (lint, every test lane, macOS and
@@ -52,7 +52,7 @@ concurrency:
 # job of that label event's run, and a newer skipped check with a job's own name would
 # replace and mask an earlier failure, so each job that skips there takes a
 # "Not run for label - " name prefix instead. The condition is repeated per job
-# for the same reason as the fork opt-out; CONTRIBUTING.md documents the label.
+# for the same reason as the fork opt-out; docs/development.md documents the label.
 jobs:
   lint:
     name: ${{ (github.event.action == 'labeled' && github.event.label.name != 'full-ci') && 'Not run for label - ' || '' }}Lint ${{ matrix.partition }}
@@ -543,7 +543,7 @@ jobs:
         run: |
           set -eu
           if [ "$FM_CI_FULL" != true ]; then
-            echo "::error::The full suite runs on outside pull requests only after a maintainer adds the full-ci label; see CONTRIBUTING.md."
+            echo "::error::The full suite runs on outside pull requests only after a maintainer adds the full-ci label; see docs/development.md."
             exit 1
           fi
           if [ "$FM_CI_LANES_FAILED" = true ]; then

@@ -161,7 +161,7 @@ init_changed_fixture_repo() {
   : >"$repo/.claude/settings.json"
   : >"$repo/.opencode/plugins/fm-primary-watch-arm.js"
   : >"$repo/docs/fm-test-isolation-proof.md"
-  : >"$repo/CONTRIBUTING.md"
+  : >"$repo/docs/development.md"
   : >"$repo/src/unmapped.ts"
   git -C "$repo" init -q
   git -C "$repo" add .
@@ -269,7 +269,7 @@ test_changed_runner_surfaces_select_their_family() {
 
   # The same holds for the surfaces that document that contract.
   printf '\n' >>"$repo/docs/fm-test-isolation-proof.md"
-  printf '\n' >>"$repo/CONTRIBUTING.md"
+  printf '\n' >>"$repo/docs/development.md"
   listed=$(cd "$repo" && bin/fm-test-run.sh --list --changed --base HEAD | LC_ALL=C sort)
   case "$listed" in
     *tests/fm-documentation-audiences.test.sh*) ;;

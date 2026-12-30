@@ -29,7 +29,7 @@ TMP_ROOT=$(fm_test_tmproot fm-watch-arm-tests)
 # this suite's mostly sleeping poll loops. One re-arm measured about 2s idle, 5-7s
 # beside three concurrent copies, and past the arm's default 10s confirmation
 # deadline when the case was held to 15% of one CPU. These cases assert recovery,
-# not a deadline, so under the CONTRIBUTING.md fixture-budget rule the arm gets an
+# not a deadline, so under the docs/development.md fixture-budget rule the arm gets an
 # explicit confirmation budget with headroom, and each wait on it is an
 # iteration-counted ceiling that outlasts that budget. A passing case returns as
 # soon as the arm reports or exits, and a watcher that never surfaces its

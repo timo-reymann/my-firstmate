@@ -41,7 +41,7 @@
       "target": "docs/documentation-audiences.md"
     },
     {
-      "source": "CONTRIBUTING.md",
+      "source": "docs/development.md",
       "target": "docs/documentation-audiences.md"
     },
     {
@@ -280,7 +280,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "audience": "maintainer-architecture"
+      "audience": "public-product"
     },
     {
       "path": "README.md",
@@ -328,6 +328,10 @@
     },
     {
       "path": "docs/captain-hold-lifecycle.md",
+      "audience": "maintainer-architecture"
+    },
+    {
+      "path": "docs/development.md",
       "audience": "maintainer-architecture"
     },
     {

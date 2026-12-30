@@ -148,7 +148,7 @@ The workflow retains per-PR supersession and keeps only the newest of close main
 
 ## Local entry points
 
-[CONTRIBUTING.md](../CONTRIBUTING.md) owns the local test policy and common entry points.
+[development.md](development.md) owns the local test policy and common entry points.
 `bin/fm-test-run.sh --help` owns exact lane names, selection flags, and bounded `--jobs` mechanics.
 
 ## Timeouts
