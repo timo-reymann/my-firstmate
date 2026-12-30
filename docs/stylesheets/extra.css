@@ -1,0 +1,25 @@
+/* Colors of docs/assets/banner.svg: navy, blue, and orange. */
+:root,
+[data-md-color-scheme="default"],
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #0b1f3a;
+  --md-primary-fg-color--light: #1d4e7a;
+  --md-primary-fg-color--dark: #0b1f3a;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #b9cde0;
+  --md-accent-fg-color: #c8763f;
+}
+
+[data-md-color-scheme="default"] {
+  --md-typeset-a-color: #1d4e7a;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #e8a36c;
+}
+
+.md-header {
+  background-color: #0b1f3a;
+  color: #ffffff;
+  border-bottom: 3px solid #c8763f;
+}

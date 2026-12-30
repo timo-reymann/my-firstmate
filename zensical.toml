@@ -6,6 +6,7 @@ repo_url = "https://github.com/timo-reymann/my-firstmate"
 repo_name = "timo-reymann/my-firstmate"
 docs_dir = ".site-docs"
 site_dir = "site"
+extra_css = ["stylesheets/extra.css"]
 nav = [
   { "Home" = "index.md" },
   { "README" = "repo/README.md" },
@@ -61,3 +62,19 @@ slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
 [project.markdown_extensions.pymdownx.highlight]
 [project.markdown_extensions.pymdownx.inlinehilite]
 [project.markdown_extensions.pymdownx.superfences]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
