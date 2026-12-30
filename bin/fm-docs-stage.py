@@ -7,11 +7,14 @@ Markdown file that a staged page links to, so relative Markdown links work on
 the site. A file outside docs/ goes below repo/, without leading dots, because
 the build skips hidden directories.
 A link to any other file outside docs/, or to a directory, becomes a GitHub URL.
+Each staged page gets the dates of its last and first commit in its front
+matter, which the theme shows below the page. This needs the full Git history.
 The tracked files are not changed.
 """
 import os
 import re
 import shutil
+import subprocess
 
 GITHUB = "https://github.com/timo-reymann/my-firstmate/blob/main/"
 SOURCE = "docs"
@@ -24,6 +27,20 @@ def staged_path(source):
     if source.startswith(SOURCE + "/"):
         return source[len(SOURCE) + 1:]
     return "/".join(["repo"] + [part.lstrip(".") for part in source.split("/")])
+
+
+def with_dates(source, text):
+    """Add the Git dates of source to the front matter of text."""
+    log = subprocess.run(
+        ["git", "log", "--follow", "--date=format:%-d %B %Y", "--format=%ad", "--", source],
+        capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    if not log:
+        return text
+    dates = "git_revision_date_localized: %s\ngit_creation_date_localized: %s\n" % (log[0], log[-1])
+    if text.startswith("---\n"):
+        return "---\n" + dates + text[4:]
+    return "---\n" + dates + "---\n\n" + text
 
 
 def rewrite(source, match, pending):
@@ -63,7 +80,8 @@ def main():
         staged = os.path.join(STAGE, staged_path(source))
         os.makedirs(os.path.dirname(staged), exist_ok=True)
         with open(staged, "w", encoding="utf-8") as handle:
-            handle.write(LINK.sub(lambda match: rewrite(source, match, pending), text))
+            text = LINK.sub(lambda match: rewrite(source, match, pending), text)
+            handle.write(with_dates(source, text))
 
 
 if __name__ == "__main__":
