@@ -39,7 +39,6 @@ The cloned repository is the factory: `AGENTS.md`, skills, and shell scripts tha
 You chat with the first mate.
 It routes each request to a crewmate in its own session endpoint and git worktree, supervises the fleet with a zero-token event-driven watcher, and brings you finished PRs, approved local merges, or investigation reports.
 Optional secondmates extend this to persistent local or whole-home remote second mates, dispatch profiles let you steer which harness handles which task, and opt-in Relay lets the same fleet answer public mentions.
-`codex-app` is not a runtime backend yet; [docs/codex-app-backend.md](docs/codex-app-backend.md) owns the Codex App boundary.
 
 Full architecture - the supervision engine, worktree isolation, secondmates, dispatch profiles, project modes, optional Relay, fleet sync, and self-update - is in [docs/architecture.md](docs/architecture.md).
 
@@ -63,7 +62,21 @@ Full architecture - the supervision engine, worktree isolation, secondmates, dis
 
 ## Install
 
-You need [herdr](https://herdr.dev), `uv`, `jq`, and `claude` or `opencode`.
+### Requirements
+
+- An agent: [Claude Code](https://claude.com/claude-code) or [OpenCode](https://opencode.ai).
+- Git and the GitHub CLI, authenticated through `gh auth login`.
+- [herdr](https://herdr.dev) (the default backend; tmux also works), `uv`, and `jq`.
+
+The first mate detects missing or outdated tools and offers to install or upgrade them after you approve.
+
+### Set up
+
+```sh
+gh auth login
+git clone https://github.com/timo-reymann/my-firstmate
+cd my-firstmate
+```
 
 Link the three binaries from `contrib/` into a directory on your `PATH`.
 `~/.bin` is only an example; any `PATH` directory works.
@@ -85,44 +98,26 @@ Check that it works with `firstmate-herdr --check`, which reports what is missin
 If the clone is not at `~/workspace/firstmate`, export `FIRSTMATE_DIR` with its path so the launchers find it.
 More detail is in [contrib/README.md](contrib/README.md).
 
+### Start
 
-### Install and launch
-
-```sh
-gh auth login
-git clone https://github.com/timo-reymann/my-firstmate
-cd my-firstmate
-```
-
-Then launch the recommended harness; AGENTS.md takes over from there:
+Run `firstmate`, or start your agent in the clone; `AGENTS.md` takes over from there.
 
 ```sh
-claude
+claude     # or: opencode
 ```
 
-The `/calm` toggle on Claude Code, behind its default-off early-access function-hooks flag, hides supported transcript chrome, including canonically classified Firstmate operational user rows, while preserving all model context and session data.
-Calm changes only presentation, not the user-role delivery, ordering, authority, persistence, or exports of the operational inputs it hides.
-The preference persists for the effective Firstmate home, and toggling it off restores ordinary rendering.
-[Calm's current behavior and supported limits](docs/calm.md) are separate from its [version-scoped maintainer evidence](docs/calm-mode-feasibility.md).
+`firstmate` starts Claude Code unless you select OpenCode:
 
-### Requirements
+```sh
+FIRSTMATE_AGENT=opencode firstmate
+```
 
-- A verified primary agent harness: Claude Code, Codex, OpenCode, Cursor Agent CLI, or Antigravity CLI (`agy`).
-- Git and the GitHub CLI, authenticated through `gh auth login`.
-- The CLI and dependencies for your selected runtime backend; this fork defaults to Herdr, and tmux remains the reference backend.
+### Supported agents
 
-The first mate detects supported missing or outdated tools and offers their install or upgrade after you approve.
-Backend-specific setup is linked in [Documentation](#documentation).
+Claude Code and OpenCode are supported equally as the primary agent.
+They differ in how supervision wakes them: Claude Code uses [Stop hooks](docs/watcher-continuity.md#claude-stop-hook), and OpenCode uses a TUI plugin.
 
-### Recommended harnesses
-
-**Claude Code is the recommended harness** for running the primary firstmate session.
-Claude Code uses tracked Stop and StopFailure hooks for [tokenless watcher re-arm and rewake](docs/watcher-continuity.md#claude-stop-hook), including API-error turn ends, and has a verified turn-end guard path when launched with its documented setup.
-
-Codex and OpenCode are also verified and supported as primary harnesses; Codex uses bounded foreground checkpoints unless a home opts in to its model-free native Stop park, and OpenCode uses a TUI plugin, so both carry more harness-specific supervision tradeoffs than Claude Code.
-Cursor Agent CLI is verified as a primary too, using a tracked project-scope `.cursor/hooks.json` whose `stop` hook parks on the watcher between turns, closest in shape to Claude Code's.
-Launch it with `--trust`, or none of its project hooks load; it also has no turn-end hook in headless `cursor-agent -p`, so run the primary session interactively.
-Antigravity CLI (`agy`) is verified as a primary too, using a tracked project-local `.agents/hooks.json` whose Stop hook parks on the watcher between turns like Cursor's.
+Claude Code also has the optional [`/calm`](docs/calm.md) toggle to hide transcript noise.
 
 ## Usage
 
@@ -144,7 +139,6 @@ Antigravity CLI (`agy`) is verified as a primary too, using a tracked project-lo
 ### Built-in skills
 
 Firstmate ships these user-invocable built-in skills.
-Claude uses the slash form shown here; codex uses the same names with `$`, such as `$afk`.
 
 | Skill              | What it does                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -193,7 +187,6 @@ Firstmate's skills live in two separate places with different audiences:
 - [docs/tmux-backend.md](docs/tmux-backend.md) - current setup and limits for the tmux reference backend.
 - [docs/herdr-backend.md](docs/herdr-backend.md) - current setup, CI coverage, safety boundaries, and limits for the Herdr backend.
 - [docs/orca-backend.md](docs/orca-backend.md) - current setup and limits for the experimental Orca backend.
-- [docs/codex-app-backend.md](docs/codex-app-backend.md) - the current blocked Codex App backend boundary and rollout contract.
 - [docs/verification/runtime-backends.md](docs/verification/runtime-backends.md) - active maintainer verification for runtime backend guarantees.
 - [docs/gerrit-forge-integration.md](docs/gerrit-forge-integration.md) - maintainer architecture for the forge axis: why change-shaped review is not a forge variant, the mode/forge/shape composition test, and where responsibility for forge mechanics sits.
 - [docs/external-review-forge.md](docs/external-review-forge.md) - maintainer architecture for `forge=external`, where a review tool uploads its own snapshot: the no-push invariant and its three layers, the personal backup remote, and the accepted residual.
