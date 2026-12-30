@@ -84,3 +84,16 @@ primary = "custom"
 accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to light mode"
+
+# A description per page, taken from its first paragraph.
+[project.plugins.meta-descriptions]
+
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+"Start" = ["index.md", "install.md", "usage.md"]
+"Guides" = ["configuration.md", "architecture.md", "scripts.md", "calm.md", "wedge-alarm.md", "usage-warner.md", "remote-secondmates.md", "voice-relay.md", "development.md"]
+"Backends" = ["herdr-backend.md", "tmux-backend.md", "orca-backend.md", "codex-app-backend.md"]
+"Forges" = ["gitlab-merge-watch.md", "forgejo-tea-integration.md", "gerrit-forge-integration.md", "gerrit-change-watch.md", "external-review-forge.md"]
+"Supervision and safety" = ["watcher-continuity.md", "supervision-host.md", "supervision-branch.md", "turnend-guard.md", "agent-control.md", "captain-hold-lifecycle.md", "secondmate-parent-channel.md", "sessionstart-nudge.md", "arm-pretool-check.md", "cd-guard.md", "subagent-guard.md", "readme-reminder.md", "jev-guards.md"]
