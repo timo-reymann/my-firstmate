@@ -34,21 +34,7 @@ The cloned repository is the factory: `AGENTS.md`, skills, and shell scripts tha
 
 ### How it works
 
-```mermaid
-flowchart TD
-    you([You]) <-->|requests, decisions, merge it| mate[First mate<br/>reads projects, writes briefs and state]
-    mate -->|brief and steer| ship[Ship worker]
-    mate -->|brief and steer| scout[Scout worker]
-    mate -->|brief and steer| review[Review worker]
-    ship & scout & review -.->|status files| mate
-    ship --> pr[Pull request or local merge]
-    scout --> report[Investigation report]
-    review -->|verdict on the shipped branch| fix{Changes requested?}
-    fix -->|yes, bounded rounds| ship
-    fix -->|no| pr
-```
-
-Each worker is one agent in its own visible terminal and its own git worktree.
+![You talk to the first mate, which briefs scout, ship and review workers; reviews send changes back to the ship worker or approve the pull request.](docs/assets/how-it-works.svg)
 
 You chat with the first mate.
 It routes each request to a crewmate in its own session endpoint and git worktree, supervises the fleet with a zero-token event-driven watcher, and brings you finished PRs, approved local merges, or investigation reports.

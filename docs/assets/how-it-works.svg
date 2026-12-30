@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" font-family="ui-sans-serif, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="You talk to the first mate. It briefs ship, scout and review workers. Ship workers deliver pull requests, scouts deliver reports, reviews send changes back to the ship worker or approve.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b9cde0"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#e4633b"/></marker>
+  </defs>
+  <rect width="1280" height="640" rx="16" fill="#0b1f3a"/>
+
+  <g stroke="#b9cde0" stroke-width="2.5" fill="none">
+    <path d="M250 320 H346" marker-start="url(#a)" marker-end="url(#a)"/>
+    <path d="M590 290 C650 290 640 130 696 130" marker-end="url(#a)"/>
+    <path d="M590 320 H696" marker-end="url(#a)"/>
+    <path d="M590 350 C650 350 640 510 696 510" marker-end="url(#a)"/>
+    <path d="M920 130 H1016" marker-end="url(#a)"/>
+    <path d="M920 320 H1016" marker-end="url(#a)"/>
+    <path d="M920 510 C1060 510 1125 470 1125 370" marker-end="url(#a)"/>
+  </g>
+  <path d="M810 466 V370" stroke="#e4633b" stroke-width="2.5" stroke-dasharray="8 6" fill="none" marker-end="url(#o)"/>
+
+  <g stroke-width="2">
+    <rect x="50" y="276" width="200" height="88" rx="44" fill="#f4e9c1" stroke="#f4e9c1"/>
+    <rect x="350" y="256" width="240" height="128" rx="16" fill="#c8763f" stroke="#e8a36c"/>
+    <g fill="#1d4e7a" stroke="#4f8fbd">
+      <rect x="700" y="86" width="220" height="88" rx="14"/>
+      <rect x="700" y="276" width="220" height="88" rx="14"/>
+      <rect x="700" y="466" width="220" height="88" rx="14"/>
+    </g>
+    <g fill="#123252" stroke="#b9cde0">
+      <rect x="1020" y="86" width="210" height="88" rx="14"/>
+      <rect x="1020" y="276" width="210" height="88" rx="14"/>
+    </g>
+  </g>
+
+  <g text-anchor="middle" fill="#ffffff" font-size="26" font-weight="700">
+    <text x="150" y="329" fill="#0b1f3a">You</text>
+    <text x="470" y="314">First mate</text>
+    <text x="810" y="124">Scout</text>
+    <text x="810" y="314">Ship</text>
+    <text x="810" y="504">Review</text>
+    <text x="1125" y="124" font-size="22">Report</text>
+    <text x="1125" y="314" font-size="22">Pull request</text>
+  </g>
+  <g text-anchor="middle" fill="#d5e3f0" font-size="17">
+    <text x="470" y="344">plans, briefs, supervises</text>
+    <text x="810" y="152">investigates</text>
+    <text x="810" y="342">delivers the change</text>
+    <text x="810" y="532">verifies the branch</text>
+    <text x="1125" y="152">findings for you</text>
+    <text x="1125" y="342">or local merge</text>
+  </g>
+  <g fill="#b9cde0" font-size="16">
+    <text x="298" y="302" text-anchor="middle">chat</text>
+    <text x="628" y="180" text-anchor="end">briefs</text>
+    <text x="1090" y="505">approved</text>
+    <text x="824" y="423" fill="#f0906e">changes requested</text>
+  </g>
+  <text x="50" y="605" fill="#7f9bb8" font-size="16">Each worker runs in its own visible terminal and git worktree, and reports back through status files.</text>
+</svg>
