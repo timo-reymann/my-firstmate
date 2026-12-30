@@ -14,3 +14,5 @@ config/
 .claude/settings.local.json
 
 .tools/
+.site-docs/
+site/

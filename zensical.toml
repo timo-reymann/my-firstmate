@@ -1,0 +1,60 @@
+[project]
+site_name = "my-firstmate"
+site_description = "Timo's software factory: talk to one agent, ship with a crew of coding agents."
+site_url = "https://timo-reymann.github.io/my-firstmate/"
+repo_url = "https://github.com/timo-reymann/my-firstmate"
+repo_name = "timo-reymann/my-firstmate"
+docs_dir = ".site-docs"
+site_dir = "site"
+nav = [
+  { "Home" = "index.md" },
+  { "README" = "repo/README.md" },
+  { "Guides" = [
+    "configuration.md",
+    "architecture.md",
+    "scripts.md",
+    "calm.md",
+    "wedge-alarm.md",
+    "usage-warner.md",
+    "remote-secondmates.md",
+    "voice-relay.md",
+  ] },
+  { "Backends" = [
+    "herdr-backend.md",
+    "tmux-backend.md",
+    "orca-backend.md",
+    "codex-app-backend.md",
+  ] },
+  { "Forges" = [
+    "gitlab-merge-watch.md",
+    "forgejo-tea-integration.md",
+    "gerrit-forge-integration.md",
+    "gerrit-change-watch.md",
+    "external-review-forge.md",
+  ] },
+  { "Supervision and safety" = [
+    "watcher-continuity.md",
+    "supervision-host.md",
+    "supervision-branch.md",
+    "turnend-guard.md",
+    "agent-control.md",
+    "captain-hold-lifecycle.md",
+    "secondmate-parent-channel.md",
+    "sessionstart-nudge.md",
+    "arm-pretool-check.md",
+    "cd-guard.md",
+    "subagent-guard.md",
+    "readme-reminder.md",
+    "jev-guards.md",
+  ] },
+]
+
+# Heading anchors follow GitHub, because the same links must work in the repository.
+[project.markdown_extensions.toc]
+permalink = true
+slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
+
+[project.markdown_extensions.tables]
+[project.markdown_extensions.pymdownx.highlight]
+[project.markdown_extensions.pymdownx.inlinehilite]
+[project.markdown_extensions.pymdownx.superfences]
