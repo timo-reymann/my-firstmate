@@ -1,5 +1,7 @@
 # my-firstmate (aka Timo's software factory)
 
+![my-firstmate, aka Timo's software factory: talk to one agent, ship with a crew](assets/banner.svg)
+
 My local software factory: talk to one agent, ship with a crew of coding agents.
 
 ![You talk to the first mate, which briefs scout, ship and review workers; reviews send changes back to the ship worker or approve the pull request.](assets/how-it-works.svg)
