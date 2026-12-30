@@ -36,6 +36,7 @@ cleanup() {
   local harness
   # One private tmux server per harness, so a server that is shutting down
   # after one harness's session ends can never swallow the next session.
+  # shellcheck disable=SC2043 # One harness is left in this fork.
   for harness in claude; do
     tmux -L "$SOCKET-$harness" kill-server >/dev/null 2>&1 || true
   done

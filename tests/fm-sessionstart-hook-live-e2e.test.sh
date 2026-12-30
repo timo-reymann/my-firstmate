@@ -299,6 +299,7 @@ probe_context_reset() {  # <harness> <version> <lab> <clear-command> <launch-arg
 
 # --- per-harness drivers ------------------------------------------------------
 
+# shellcheck disable=SC2043 # One harness is left in this fork.
 for harness in claude; do
   if ! command -v "$harness" >/dev/null 2>&1; then
     ABSENT="$ABSENT $harness"
