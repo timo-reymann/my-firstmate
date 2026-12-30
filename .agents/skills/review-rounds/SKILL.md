@@ -21,7 +21,8 @@ When a review reports completion:
 
 Bounds and posture:
 
-- The review task is a report deliverable with a scratch worktree, exactly like a scout: no branch, no push, no PR, and never a fix. A review that starts fixing has left its kind; steer it back or relaunch it.
+- A review task is a report deliverable with a scratch worktree, exactly like a scout: no branch, no push, no PR, and never a fix. A review that starts fixing has left its kind; steer it back or relaunch it.
+- Automation reviews (bot reviewers such as CodeRabbit) lag the push, so a review waits out a still-pending one instead of racing it, and a bot that never posts blocks the verdict rather than counting as approval: the review brief's Definition of done owns those bounds.
 - One review task verifies one ship task at a time (`--review-of`); the loop never grows sideways by steering scouts or other reviews.
 - This loop is the sanctioned review pipeline and its round limit is the bound that keeps it from stacking endless manual reviews. A captain-ordered separate review or audit outside this loop follows section 7's rules as before.
 - A review round applies to pushed-branch delivery (`direct-PR`, `no-mistakes`): the review worktree resets to `origin/<ship-branch>`. A `local-only` ship's branch is not published, so it has no review subject — do not spawn a review for one.

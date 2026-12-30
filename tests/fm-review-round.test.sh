@@ -64,6 +64,10 @@ test_review_brief_scaffolds_the_verdict_contract() {
     "the review contract forbids commits"
   assert_contains "$(cat "$brief_file")" "human reviewers and automation" \
     "the verdict covers human and automation comments"
+  assert_contains "$(cat "$brief_file")" "Pending automation" \
+    "the brief owns the pending-automation wait instead of racing a lagging bot"
+  assert_contains "$(cat "$brief_file")" "do NOT write a verdict" \
+    "a timed-out automation wait blocks sign-off instead of approving"
   pass "the review brief scaffolds the verdict contract"
 }
 
