@@ -12,15 +12,10 @@
 #   PARK        - bin/fm-turnend-guard-cursor.sh, the stop-hook park: its
 #                 follow-up sources, its double loop bound, its bounded repair
 #                 nag, and its post-claim supersession contract.
-#   SESSION     - bin/fm-sessionstart-cursor.sh, which injects the digest at
-#                 sessionStart.
 #
 # The park runs as a child of a fake harness (a bash symlink named cursor-agent)
 # whose pid holds the fixture home's session lock, so the real Cursor ancestry
 # path in bin/fm-session-lock-lib.sh is exercised rather than stubbed.
-# tests/fm-cursor-primary-live-e2e.test.sh is the opt-in guard against a real
-# cursor-agent. Neither replaces the other.
-# shellcheck disable=SC2016 # single quotes are deliberate: $FM_HOME expands inside the fake harness child
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -69,7 +64,7 @@ CLAUDE_STOP_PAYLOAD='{"session_id":"sess-claude","stop_hook_active":false}'
 install_scripts() {
   local dir=$1 f
   mkdir -p "$dir/bin" "$dir/docs"
-  for f in fm-turnend-guard-cursor.sh fm-turnend-guard.sh fm-sessionstart-cursor.sh \
+  for f in fm-turnend-guard-cursor.sh fm-turnend-guard.sh \
            fm-sessionstart-run.sh fm-sessionstart-nudge.sh fm-arm-pretool-check.sh \
            fm-cd-pretool-check.sh fm-claude-stop-autoarm.sh fm-hook-host-lib.sh \
            fm-primary-scope-lib.sh fm-supervision-lib.sh fm-wake-lib.sh fm-path-lib.sh \
@@ -155,15 +150,6 @@ run_park() {  # <dir> [loop_count] [loop_ceiling]
     printf '%s' "$payload" | env FM_HOME="$dir" FM_CURSOR_PARK_POLL=1 \
       "$FAKE_CURSOR" -c "$PARK_CHILD" 2>/dev/null
   fi
-}
-
-run_session() {  # <dir> <event> <source> [session-id]
-  local dir=$1 event=$2 source=$3 session_id=${4:-sess-cursor} payload
-  payload=$(printf '{"hook_event_name":"%s","session_id":"%s","cursor_version":"x"}' "$event" "$session_id")
-  printf '%s' "$payload" | FM_HOME="$dir" FM_SESSION_SOURCE="$source" "$FAKE_CURSOR" -c '
-    printf "%s\n" "$$" > "$FM_HOME/state/.lock"
-    "$FM_HOME/bin/fm-sessionstart-cursor.sh" --source "$FM_SESSION_SOURCE"
-  ' 2>/dev/null
 }
 
 followup_of() {  # <json>
@@ -780,76 +766,7 @@ test_park_ignores_malformed_payload() {
 
 # --- SESSION -----------------------------------------------------------------
 
-install_digest_fixture() {  # <dir>
-  cat > "$1/bin/fm-session-start.sh" <<'SH'
-#!/usr/bin/env bash
-printf '%s\n' "$*" >> "$FM_HOME/state/digest-args"
-printf 'FIRSTMATE DIGEST "quoted" line\nsecond line\n'
-SH
-  chmod +x "$1/bin/fm-session-start.sh"
-}
-
-test_sessionstart_emits_additional_context() {
-  local dir out ctx
-  dir=$(make_primary_dir "$TMP_ROOT/session-start")
-  install_digest_fixture "$dir"
-  out=$(run_session "$dir" sessionStart startup)
-  ctx=$(printf '%s' "$out" | jq -r '.additional_context // empty' 2>/dev/null)
-  case "$ctx" in *'FIRSTMATE DIGEST "quoted" line'*) ;; *) fail "the digest must reach model context verbatim, got: $out" ;; esac
-  case "$ctx" in *'second line'*) ;; *) fail "the digest was truncated at the first line: $ctx" ;; esac
-  grep -q -- '--source startup' "$dir/state/digest-args" \
-    || fail "the adapter must supply --source itself; Cursor's payload has no source field"
-  pass "fm-sessionstart-cursor: sessionStart injects context"
-}
-
-test_sessionstart_silent_in_child_worktree() {
-  local base child out
-  base=$(make_primary_dir "$TMP_ROOT/session-base")
-  child="$TMP_ROOT/session-child"
-  fm_git_worktree "$base" "$child" fm/cursor-session-child
-  mkdir -p "$child/state"
-  : > "$child/AGENTS.md"
-  install_scripts "$child"
-  install_digest_fixture "$child"
-  out=$(printf '{"hook_event_name":"sessionStart","cursor_version":"x"}' \
-    | FM_HOME="$child" bash "$child/bin/fm-sessionstart-cursor.sh" --source startup 2>/dev/null)
-  [ -z "$out" ] || fail "a child worktree must never take the helm: $out"
-  pass "fm-sessionstart-cursor: silent inside a child crewmate worktree"
-}
-
 # --- registration ------------------------------------------------------------
-
-test_tracked_registration_covers_the_primary_events() {
-  local reg
-  reg="$ROOT/.cursor/hooks.json"
-  [ -f "$reg" ] || fail "firstmate must ship a tracked project-scope .cursor/hooks.json"
-  jq -e '.hooks.stop and .hooks.sessionStart and .hooks.preToolUse' "$reg" >/dev/null 2>&1 \
-    || fail "the registration must cover stop, sessionStart, and preToolUse"
-  jq -e '.hooks | has("preCompact") | not' "$reg" >/dev/null 2>&1 \
-    || fail "preCompact staging is deliberately deferred to a follow-up and must stay unregistered"
-  jq -e '[.hooks.stop[] | select(.loop_limit != null and .loop_limit > 0)] | length == 1' "$reg" >/dev/null 2>&1 \
-    || fail "the stop registration needs an explicit positive loop_limit: without it Cursor's default is unlimited"
-  jq -e '[.hooks.sessionStart[]] | all(.timeout > 120)' "$reg" >/dev/null 2>&1 \
-    || fail "the session-open timeout must sit above bin/fm-session-start.sh's own 120s budget"
-  pass "cursor registration: covers every primary event with a bounded stop loop"
-}
-
-# The two bounds must nest, and the only honest way to prove it is to run the
-# adapter at Cursor's own registered limit with its DEFAULT ceiling: firstmate's
-# bound must already have stopped the loop by then, so Cursor's hard ceiling is
-# never what silently ends supervision.
-test_default_ceiling_bites_before_the_registered_loop_limit() {
-  local dir limit out
-  dir=$(make_primary_dir "$TMP_ROOT/park-nesting")
-  : > "$dir/state/task1.meta"
-  write_arm_fixture "$dir" actionable
-  limit=$(jq -r '.hooks.stop[0].loop_limit' "$ROOT/.cursor/hooks.json")
-  case "$limit" in ''|*[!0-9]*) fail "the stop registration needs a numeric loop_limit, got: $limit" ;; esac
-  out=$(run_park "$dir" "$((limit - 1))")
-  [ -z "$out" ] || fail "at Cursor's own limit the adapter must already be quiet from its own bound, got: $out"
-  [ ! -e "$dir/state/arm-ran" ] || fail "the adapter armed past its own default ceiling"
-  pass "cursor bounds nest: firstmate's default ceiling stops the loop before Cursor's loop_limit does"
-}
 
 test_turnend_guard_stands_down_on_cursor_payload
 test_turnend_guard_still_blocks_for_claude_payload
@@ -877,7 +794,3 @@ test_park_honors_a_windows_tagged_session_lock
 test_park_leaves_other_tagged_session_locks_alone
 test_park_inert_in_child_worktree
 test_park_ignores_malformed_payload
-test_sessionstart_emits_additional_context
-test_sessionstart_silent_in_child_worktree
-test_tracked_registration_covers_the_primary_events
-test_default_ceiling_bites_before_the_registered_loop_limit

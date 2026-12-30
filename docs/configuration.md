@@ -1155,7 +1155,7 @@ claude, codex, opencode, kimi, and cursor are empirically verified for crewmate 
 
 `fm-spawn.sh` refuses kimi on Orca at preflight, because answering Kimi's folder-trust dialog needs a verified viewport-only capture that backend lacks; [its adapter reference](../.agents/skills/harness-adapters/references/harness/kimi.md#readiness-gated-start) owns the trust-dialog handling.
 It also never answers a Kimi folder prompt that announces project MCP servers, pages what trusting would activate, or is collapsed for a short terminal, so no project MCP server starts without a consent decision that covers it; the launch fails with that reason, and the same adapter reference owns the exact rules.
-A cursor secondmate or primary runs the tracked project-scope `.cursor/hooks.json` in its own home and must be launched with `--trust`, or no project hook loads; [`docs/supervision-protocols/cursor.md`](supervision-protocols/cursor.md) owns its supervision protocol.
+This fork ships no Codex or Cursor hook files, so neither agent has a primary-session integration here.
 
 Cursor typed-submit confirmation is verified on tmux and Herdr only.
 On Orca a typed-plane Cursor send (a harness-native invocation or an explicit backend target; ordinary text steers ride the durable inbox and exit 0 at enqueue) lands, but `fm-send` reports delivery unconfirmed and exits non-zero because its shared submit core does not consult the busy footer; [runtime backend verification](verification/runtime-backends.md#cursor-agent-cli) owns the evidence and transcript-state boundary.

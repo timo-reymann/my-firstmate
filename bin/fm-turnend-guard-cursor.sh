@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Cursor `stop` hook adapter for a firstmate PRIMARY session: the park model.
 #
-# Registered in tracked .cursor/hooks.json. Cursor runs this hook SYNCHRONOUSLY
+# This fork ships no .cursor/hooks.json, so nothing registers this hook.
+# Where it is registered: Cursor runs this hook SYNCHRONOUSLY
 # and awaits it at every turn boundary, so one script owns both halves of Cursor
 # primary supervision:
 #

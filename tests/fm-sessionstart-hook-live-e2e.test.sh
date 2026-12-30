@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opt-in live guard for the Claude and Codex exec RUN-tier session-open adapters.
 # Cursor's source-free RUN-tier transport is covered with its stop-hook park by
-# tests/fm-cursor-primary-live-e2e.test.sh.
+# tests/fm-cursor-primary.test.sh.
 #
 # Three facts in this area come from the vendor, not from Firstmate, so a stub
 # can only confirm the assumption already written into the stub:
@@ -165,7 +165,6 @@ SH
 
   case "$harness" in
     claude) mkdir -p "$lab/.claude"; cp "$ROOT/.claude/settings.json" "$lab/.claude/settings.json" ;;
-    codex) mkdir -p "$lab/.codex"; cp "$ROOT/.codex/hooks.json" "$lab/.codex/hooks.json" ;;
   esac
   printf '%s\n' "$lab"
 }
@@ -300,7 +299,7 @@ probe_context_reset() {  # <harness> <version> <lab> <clear-command> <launch-arg
 
 # --- per-harness drivers ------------------------------------------------------
 
-for harness in claude codex; do
+for harness in claude; do
   if ! command -v "$harness" >/dev/null 2>&1; then
     ABSENT="$ABSENT $harness"
     note "$harness: not installed on this host, so its run-tier evidence was NOT refreshed"
@@ -318,18 +317,12 @@ for harness in claude codex; do
       probe_context_reset claude "$version" "$lab" /clear \
         claude --permission-mode bypassPermissions
       ;;
-    codex)
-      probe_process_opens codex "$version" "$lab" resume \
-        codex exec --dangerously-bypass-hook-trust --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check \
-        -- codex exec resume --last --dangerously-bypass-hook-trust --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check
-      note "codex $version: codex exec run-tier evidence refreshed; the interactive TUI remains uncovered because tracked project hooks provide no session-open or re-emit channel there"
-      ;;
   esac
   CHECKED=$((CHECKED + 1))
 done
 
 [ "$CHECKED" -gt 0 ] \
-  || fail "no run-tier harness was installed, so this guard verified nothing; install claude or codex before trusting its evidence"
+  || fail "no run-tier harness was installed, so this guard verified nothing; install claude before trusting its evidence"
 [ -z "$ABSENT" ] \
   || note "run-tier evidence was refreshed for $CHECKED harness(es); still missing:$ABSENT"
 echo "# fm-sessionstart-hook-live-e2e.test.sh: all live assertions passed"

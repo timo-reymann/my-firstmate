@@ -182,7 +182,6 @@ Applicability turns on one question: does the harness expose built-in delegation
 | --- | --- | --- |
 | Claude | 16 known tools, listed above | Scoped guard wired and live-verified; untracked local deny list verified and recommended. |
 | Antigravity | present (`invoke_subagent`, `define_subagent`) | Scoped guard wired and live-verified via `.agents/hooks.json` PreToolUse hook (`bin/fm-subagent-pretool-check.sh --agy`). |
-| Codex | none | Not applicable, verified empirically below. Codex 0.144.1 exposes no subagent, sub-task, or delegated-agent tool, so there is nothing to remove or intercept. `.codex/hooks.json` is unchanged. |
 | OpenCode | present, exact tokens unconfirmed | Not wired pending live verification. See below. |
 
 ### Antigravity, verified and wired
@@ -225,7 +224,6 @@ SUBAGENT_TOOL=no
 ```
 
 `multi_tool_use.parallel` batches calls to the tools above; it does not spawn an agent.
-Codex is therefore not applicable today, and this table row is the tripwire: if a future Codex release adds a delegated-agent tool, wire `.codex/hooks.json` the same way its `Bash` PreToolUse entries already forward stdin to a checker.
 
 ### OpenCode, inspected but not wired
 
@@ -366,8 +364,6 @@ tests/fm-subagent-pretool-check.test.sh
 
 ## Known residual gap
 
-The other tracked Claude hook entries in `.claude/settings.json` stand down on a Cursor-delivered payload (docs/turnend-guard.md "Harness integrations"), because Cursor loads the tracked Claude settings and already covers each of those events through its own `.cursor/hooks.json` registration, so running both creates a duplicate path.
-This entry is the deliberate exception and stays unguarded: `.cursor/hooks.json` registers no subagent-spawn matcher, so guarding it would remove the guard from Cursor entirely rather than deduplicate it, and its `--claude` rendering leaves Cursor the exit-2 and stderr path rather than Cursor's own decision object.
 Cursor's subagent tool name has not been verified, and registering an unverified matcher would be a guess rather than coverage, so closing it needs the same verification step.
 
 This change does not close the deeper harness-agnostic defect.

@@ -25,7 +25,6 @@ Codex keeps its own protocol; see [Manual recovery and other harnesses](#manual-
 | Harness | Re-arm owner |
 | --- | --- |
 | OpenCode | `.opencode/plugins/fm-primary-watch-arm.js` |
-| Cursor | `.cursor/hooks.json` `stop` hook (`bin/fm-turnend-guard-cursor.sh`) |
 | Claude | `.claude/settings.json` Stop/StopFailure `asyncRewake` hook (`bin/fm-claude-stop-autoarm.sh`) |
 
 A home that runs the supervision host also changes what the owner runs; see [Supervision host](#supervision-host).
@@ -41,12 +40,6 @@ The adapter:
 - Applies bounded exponential retry after an unexpected or failed close.
 
 A failed follow-up never cancels continuity restoration.
-
-### Cursor stop hook
-
-Cursor's `.cursor/hooks.json` `stop` hook (`bin/fm-turnend-guard-cursor.sh`) owns routine tokenless re-arm for a Cursor primary.
-It re-arms by parking that awaited hook on `bin/fm-watch-arm.sh` and returning an actionable close as one follow-up.
-[`turnend-guard.md`](turnend-guard.md#harness-integrations) owns its loop bounds and supersession baton.
 
 ### Claude Stop hook
 

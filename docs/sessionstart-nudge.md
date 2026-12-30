@@ -36,12 +36,9 @@ Codex's interactive TUI has verified session-open delivery only on the native ve
 | Harness surface | Tier | Details |
 | --- | --- | --- |
 | Claude | Run | [Claude](#claude) |
-| Codex exec | Run | [Codex exec](#codex-exec) |
-| Codex interactive TUI | Run on the verified native version; otherwise uncovered | [Codex interactive TUI](#codex-interactive-tui) |
+| Codex and Cursor | Not integrated in this fork | [Codex and Cursor](#codex-and-cursor) |
 | OpenCode | Nudge | [OpenCode](#opencode) |
-| Cursor | Run | [Cursor](#cursor) |
 | Antigravity (agy) | Run | [Antigravity (agy)](#antigravity-agy) |
-| Cursor compaction | Uncovered | [Cursor compaction](#cursor-compaction) |
 
 ### Why the run tier exists
 
@@ -235,23 +232,9 @@ Claude caps one hook output string at 10,000 characters.
 Above the cap the model receives a preview of the first 2,000 characters plus the path of a saved file, and is not asked to read that file.
 A context re-emit therefore prints a short `RE-EMIT CUE` first, which tells the model to read the saved file.
 
-### Codex exec
+### Codex and Cursor
 
-Codex exec is a run-tier harness.
-The `.codex/hooks.json` transport does three things:
-
-1. It anchors to the hook process working directory.
-2. It verifies a Firstmate-shaped hook-bearing root.
-3. It pipes the hook payload into the wrapper with a 180s timeout.
-
-Native stdout context injection is supported under `codex exec`.
-
-### Codex interactive TUI
-
-The verified native version fires the tracked project `SessionStart` hook and delivers the ordered digest before the first model call.
-The transport delegates through `bin/fm-codex-stop-park.sh --session-start`, whose [opt-in](configuration.md#codex-native-stop-park-configcodex-stop-park), version, and native-session receipt select the [Codex supervision protocol](supervision-protocols/codex.md).
-Earlier versions where project hooks do not fire retain the uncovered behavior and manual session start.
-Firstmate ships no global hook and does not claim compaction, re-emit, or instruction-refresh delivery for this surface.
+This fork ships no Codex or Cursor hook files, so neither agent has a primary-session integration here.
 
 ### OpenCode
 
@@ -270,18 +253,6 @@ The OpenCode nudge runs only on `session.created`.
 The watcher-arm and turn-end plugins run later, on the terminal `session.execution.succeeded`, `session.execution.failed`, and `session.execution.interrupted` events in OpenCode 2, or `session.idle` in OpenCode 1.
 The guard lets the watcher coordinator act first, so the plugins do not race for one lifecycle event.
 
-### Cursor
-
-Cursor is a run-tier harness for session open.
-`.cursor/hooks.json` registers `sessionStart`, anchored through `$CURSOR_PROJECT_DIR` with a 180s timeout, invoking `bin/fm-sessionstart-cursor.sh`.
-Cursor's payload has no `source` field, so the registration supplies `--source` itself.
-The adapter returns the digest as `additional_context`.
-Project hooks load only when the workspace is launched with `--trust`.
-
-Cursor's `sessionStart` fires at every session open with no source distinction, including a resumed session.
-So a resume re-runs the full digest.
-That is redundant and idempotent rather than a lost helm.
-
 ### Antigravity (agy)
 
 Antigravity CLI is a run-tier harness.
@@ -290,18 +261,6 @@ The wrapper drains stdin for the payload's `source` and delegates to `bin/fm-ses
 In linked crewmate worktrees or foreign checkouts, `bin/fm-sessionstart-run.sh` stands down silently and the wrapper emits `{}`.
 In primary or secondmate homes, the wrapper emits the captured digest as `{injectSteps:[{systemMessage:{systemMessage:$digest}}]}` on stdout with exit 0.
 Native stdout context injection gates the ordered digest into model context before the first agent turn.
-
-### Cursor compaction
-
-Cursor compaction is uncovered and has no tracked transport.
-Cursor's `preCompact` response can return only `user_message` and is absent from Cursor's `additional_context` step set.
-So it cannot inject a re-emit digest.
-Delivering one needs its own design and is deliberately deferred to a follow-up.
-A Cursor primary does not re-emit its digest after a compaction.
-
-Cursor's compaction surface is uncovered in the same sense as compaction in [Codex's interactive TUI](#codex-interactive-tui).
-Firstmate registers nothing for `preCompact`.
-So a compacted Cursor session keeps whatever context survived rather than receiving a fresh digest.
 
 ## Regression coverage
 
@@ -351,7 +310,6 @@ It uses a TERM-resistant digest that exceeds its budget and proves that the dige
 - It lets the run wrapper stand down on the Cursor-delivered duplicate.
 - It keeps `preCompact` unregistered, so the deferred surface cannot be reintroduced unnoticed.
 
-`FM_CURSOR_PRIMARY_LIVE_E2E=1 tests/fm-cursor-primary-live-e2e.test.sh` proves the injected digest actually reaches model context in a real cursor-agent session.
 
 ### Live run-tier guards
 
