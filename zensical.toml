@@ -10,6 +10,8 @@ nav = [
   { "Home" = "index.md" },
   { "README" = "repo/README.md" },
   { "Guides" = [
+    "install.md",
+    "usage.md",
     "configuration.md",
     "architecture.md",
     "scripts.md",
@@ -18,6 +20,7 @@ nav = [
     "usage-warner.md",
     "remote-secondmates.md",
     "voice-relay.md",
+    "development.md",
   ] },
   { "Backends" = [
     "herdr-backend.md",

@@ -70,6 +70,9 @@ def list_of_strings(value: object, label: str) -> list[str]:
     return value
 
 
+SITE_URL = "https://timo-reymann.github.io/my-firstmate/"
+
+
 def normalized_link_value(raw: str) -> str:
     value = raw.strip()
     if value.startswith("<") and value.endswith(">"):
@@ -80,7 +83,16 @@ def normalized_link_value(raw: str) -> str:
 
 
 def resolve_local_target(root: Path, source: Path, raw: str) -> Path | None:
-    split = urlsplit(normalized_link_value(raw))
+    value = normalized_link_value(raw)
+    if value.startswith(SITE_URL):
+        # A documentation site page stands for its source file, so a site link
+        # satisfies routing and is checked like a local link.
+        page, _, fragment = value[len(SITE_URL) :].partition("#")
+        page = page.strip("/")
+        if page:
+            target = (root / "docs" / f"{page}.md").resolve(strict=False)
+            return target
+    split = urlsplit(value)
     if split.scheme or split.netloc:
         return None
     if not split.path:

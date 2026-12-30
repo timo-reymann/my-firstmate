@@ -7,10 +7,12 @@ My local software factory: talk to one agent, ship with a crew of coding agents.
 ![You talk to the first mate, which briefs scout, ship and review workers; reviews send changes back to the ship worker or approve the pull request.](assets/how-it-works.svg)
 
 This is a fork of [firstmate](https://github.com/kunchenguid/firstmate), which is the base for this project.
-The [README](../README.md) has the features and the installation steps.
+The [README](../README.md) has the features.
 
 ## Where to start
 
+- [Install](install.md) - requirements, launchers, and supported agents.
+- [Usage](usage.md) - talking to the first mate and the built-in skills.
 - [Configuration](configuration.md) - the local operating choices and their schemas.
 - [Architecture](architecture.md) - supervision, worktree isolation, secondmates, and delivery modes.
 - [The bin/ toolbelt](scripts.md) - what each script does.
