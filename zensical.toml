@@ -63,6 +63,9 @@ slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
 [project.markdown_extensions.pymdownx.inlinehilite]
 [project.markdown_extensions.pymdownx.superfences]
 
+[project.theme]
+features = ["navigation.tabs", "navigation.tabs.sticky", "navigation.top"]
+
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
