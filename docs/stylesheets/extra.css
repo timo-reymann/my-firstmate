@@ -28,14 +28,3 @@
   background-color: #0b1f3a;
   color: #ffffff;
 }
-
-/* Body text at 1.5rem in a column of at most 70 characters. */
-.md-grid {
-  max-width: none;
-}
-
-.md-content__inner {
-  font-size: 1.5rem;
-  max-width: 70ch;
-  margin-inline: auto;
-}
