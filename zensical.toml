@@ -1,5 +1,5 @@
 [project]
-site_name = "my-firstmate"
+site_name = "my-firstmate (aka Timo's software factory)"
 site_description = "Timo's software factory: talk to one agent, ship with a crew of coding agents."
 site_url = "https://timo-reymann.github.io/my-firstmate/"
 repo_url = "https://github.com/timo-reymann/my-firstmate"
