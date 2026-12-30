@@ -8,6 +8,9 @@
 
 > My local software factory: talk to one agent, ship with a crew of coding agents.
 
+This is a fork of [firstmate](https://github.com/kunchenguid/firstmate) by [@kunchenguid](https://github.com/kunchenguid), which is the base for this project.
+I cherry-pick changes from it, build new features on top, and have dropped parts I will never use to keep it lean.
+
 ## Table of Contents
 
 - [Background](#background)
@@ -221,7 +224,7 @@ Firstmate's skills live in two separate places with different audiences:
 
 ## Thanks
 
-Built on [firstmate](https://github.com/kunchenguid/firstmate) by [@kunchenguid](https://github.com/kunchenguid).
+Thanks to [@kunchenguid](https://github.com/kunchenguid) for [firstmate](https://github.com/kunchenguid/firstmate).
 
 ## Contributing
 
