@@ -28,3 +28,9 @@
   background-color: #0b1f3a;
   color: #ffffff;
 }
+
+/* Text size of the Material for MkDocs default; the page width already is 61rem. */
+.md-typeset {
+  font-size: .8rem;
+  line-height: 1.6;
+}

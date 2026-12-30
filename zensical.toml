@@ -63,8 +63,6 @@ slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
 [project.markdown_extensions.pymdownx.superfences]
 
 [project.theme]
-# The classic variant has the Material for MkDocs sizing: a 61rem page and .8rem text.
-variant = "classic"
 font.text = "Roboto"
 font.code = "Roboto Mono"
 logo = "assets/logo.svg"
