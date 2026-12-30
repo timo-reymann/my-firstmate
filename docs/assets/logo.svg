@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 -30 268 268" role="img" aria-label="my-firstmate">
+  <g>
+    <path d="M140 0 V168" stroke="#e8eef5" stroke-width="10"/>
+    <path d="M147 10 C215 55 240 105 250 150 H147 Z" fill="#e8eef5"/>
+    <path d="M133 32 C90 72 65 112 52 150 H133 Z" fill="#b9cde0"/>
+    <path d="M140 0 L178 11 L140 22 Z" fill="#e4633b"/>
+    <path d="M18 168 H278 L240 208 H62 Z" fill="#c8763f"/>
+  </g>
+</svg>

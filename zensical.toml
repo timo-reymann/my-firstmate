@@ -64,6 +64,8 @@ slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
 [project.markdown_extensions.pymdownx.superfences]
 
 [project.theme]
+logo = "assets/logo.svg"
+favicon = "assets/favicon.svg"
 features = ["navigation.tabs", "navigation.tabs.sticky", "navigation.top"]
 
 [[project.theme.palette]]
