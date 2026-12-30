@@ -9,7 +9,6 @@ site_dir = "site"
 extra_css = ["stylesheets/extra.css"]
 nav = [
   { "Home" = "index.md" },
-  { "README" = "repo/README.md" },
   { "Guides" = [
     "install.md",
     "usage.md",
